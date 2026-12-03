@@ -280,8 +280,8 @@ async function sincronizarRankingsPublicos(){
               resumoTroca:(()=>{
                 const nomeItem=String(cfgTroca.nomeItem||'item').trim();
                 return {
-                  quantidade:montarResumoKitColaborador(campanha,cfgTroca,resultado,chave,categorias).trocadosMes*(Number(cfgTroca.cartelasPorKit)||1),
-                  unidade:String(cfgTroca.nomeItem||'cartela').trim().toLocaleLowerCase('pt-BR')+'s',
+                  quantidade:montarResumoKitColaborador(campanha,cfgTroca,resultado,chave,categorias).cartelasMes,
+                  unidade:(()=>{const nomeItem=String(cfgTroca.nomeItem||'cartela').trim().toLocaleLowerCase('pt-BR');return /s$/i.test(nomeItem)?nomeItem:nomeItem+'s';})(),
                 };
               })(),
             }:{ }),
