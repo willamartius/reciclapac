@@ -89,7 +89,7 @@ function renderHistorico(){
       validadas:validadas.length,
       participantes:new Set(validadas.map(e=>e.colaboradorId)).size,
       transferencias:transferenciasDoMes(campanhaId,m,a).filter(t=>!colaboradorId || [t.colaboradorOrigemId||t.colaboradorOrigemNomeId,t.colaboradorDestinoId||t.colaboradorDestinoNomeId].includes(colaboradorId)).length,
-      resgates:trocasDoMes(campanhaId,m,a).filter(t=>!colaboradorId || t.colaboradorId===colaboradorId).length,
+      resgates:trocasDoMes(campanhaId,m,a).filter(t=>!colaboradorId || t.colaboradorId===colaboradorId).reduce((total,t)=>total+(Number(t.quantidadeKits)||Math.floor((Number(t.cartelasEmitidas)||0)/(Number(((campanhaPorId(campanhaId)||{}).trocaCartela||{}).cartelasPorKit)||1))),0),
     };
   };
   const linhasMeses = meses.map(resumoMes);

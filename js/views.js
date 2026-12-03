@@ -354,7 +354,7 @@ function renderRankingPublico(){
           <div class="field"><label for="seletorPeriodoPublico">Mês e ano</label><select id="seletorPeriodoPublico" onchange="selecionarRankingPublico(this.value)">${opcoesPeriodo}</select></div>
         </div>
         <h2 style="font-size:18px;color:var(--verde-900);">${escapeHtml(formatarMesRankingPublico(ranking.mes,ranking.ano))}</h2>
-        ${ranking.ranking.length?`<div class="table-wrap public-ranking-table"><table><thead><tr><th>Posição</th><th>Colaborador</th><th>${ranking.ranking.some(item=>item.kit)?'Resgates':'Pontuação'}</th>${mostraDetalhes?'<th>Detalhes</th>':''}</tr></thead>
+        ${ranking.ranking.length?`<div class="table-wrap public-ranking-table"><table><thead><tr><th>Posição</th><th>Colaborador</th><th>${ranking.ranking.some(item=>item.kit)?'Cartelas':'Pontuação'}</th>${mostraDetalhes?'<th>Detalhes</th>':''}</tr></thead>
           <tbody>${ranking.ranking.map((item,index)=>{
             const detalhesDisponiveis=!!(item.detalhes&&item.detalhes.length);
             const resumoTroca=item.resumoTroca;
@@ -377,7 +377,7 @@ function renderRankingPublico(){
               ?`<button class="btn btn-sm public-details-toggle${botaoDestacado?' is-achieved':''}" type="button" aria-label="Detalhes${resumoTroca?`. ${resumoTroca.quantidade} ${resumoTroca.unidade}.`:`. ${Math.round(item.percentualGeral??item.pontuacao)}% da meta, ${(item.totalMateriais||0).toLocaleString('pt-BR')} materiais.`} Abrir detalhes." onclick="abrirDetalhesRankingPublico(${index})"><span class="public-details-window" aria-hidden="true"><span class="public-details-track">${quadrosDetalhes}</span></span></button>`
               :`<button class="btn btn-ghost btn-sm" type="button" onclick="abrirDetalhesRankingPublico(${index})">Detalhes</button>`;
             const medalha=item.posicao===1?'🥇':item.posicao===2?'🥈':item.posicao===3?'🥉':'';
-            return `<tr><td class="public-ranking-position"><span class="public-ranking-position-content"><b>${item.posicao?`${item.posicao}º`:'—'}</b>${medalha?`<span class="public-ranking-medal" aria-hidden="true">${medalha}</span>`:''}</span></td><td style="font-weight:700;">${escapeHtml(item.nome)}</td><td><div style="display:flex;flex-direction:column;align-items:center;gap:5px;"><span>${item.kit?`${(Number(item.kit.resgatesMes)||0).toLocaleString('pt-BR')} ${(Number(item.kit.resgatesMes)||0)===1?'cartela':'cartelas'}`:`${item.pontuacao.toFixed(0)} pts`}</span>${item.kit?'':(item.meiaFolga?'<span class="badge badge-amber">Meia folga</span>':item.folga?'<span class="badge badge-green">Folga</span>':'')}</div></td>${mostraDetalhes?`<td>${detalhesDisponiveis?botaoDetalhes:'<span class="small-note">—</span>'}</td>`:''}</tr>`;
+            return `<tr><td class="public-ranking-position"><span class="public-ranking-position-content"><b>${item.posicao?`${item.posicao}º`:'—'}</b>${medalha?`<span class="public-ranking-medal" aria-hidden="true">${medalha}</span>`:''}</span></td><td style="font-weight:700;">${escapeHtml(item.nome)}</td><td><div style="display:flex;flex-direction:column;align-items:center;gap:5px;"><span>${item.kit?`${(Number(item.kit.cartelasMes)||0).toLocaleString('pt-BR')} ${(Number(item.kit.cartelasMes)||0)===1?'cartela':'cartelas'}`:`${item.pontuacao.toFixed(0)} pts`}</span>${item.kit?'':(item.meiaFolga?'<span class="badge badge-amber">Meia folga</span>':item.folga?'<span class="badge badge-green">Folga</span>':'')}</div></td>${mostraDetalhes?`<td>${detalhesDisponiveis?botaoDetalhes:'<span class="small-note">—</span>'}</td>`:''}</tr>`;
           }).join('')}</tbody>
         </table></div>
         `:`<div class="empty-state">Ainda não há colaboradores com movimentação neste período.</div>`}
@@ -865,6 +865,8 @@ function montarResumoKitColaborador(campanha,cfgTroca,resultado,chave,categorias
     trocadosTotal:trocas.reduce((total,t)=>total+kitsDe(t),0),
     resgatesMes:trocas.filter(t=>t.data.slice(0,7)===chave).reduce((total,t)=>total+kitsDe(t),0),
     resgatesTotal:trocas.reduce((total,t)=>total+kitsDe(t),0),
+    cartelasMes:trocas.filter(t=>t.data.slice(0,7)===chave).reduce((total,t)=>total+kitsDe(t),0)*(Number(cfgTroca.cartelasPorKit)||1),
+    cartelasTotal:trocas.reduce((total,t)=>total+kitsDe(t),0)*(Number(cfgTroca.cartelasPorKit)||1),
     metaMensalResgates:Number(cfgTroca.metaMensalResgates)||0,
     disponiveis:kitsDisponiveis(campanha,resultado.totais),
     cartelasPorKit:Number(cfgTroca.cartelasPorKit)||1,
