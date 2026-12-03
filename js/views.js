@@ -354,7 +354,7 @@ function renderRankingPublico(){
           <div class="field"><label for="seletorPeriodoPublico">Mês e ano</label><select id="seletorPeriodoPublico" onchange="selecionarRankingPublico(this.value)">${opcoesPeriodo}</select></div>
         </div>
         <h2 style="font-size:18px;color:var(--verde-900);">${escapeHtml(formatarMesRankingPublico(ranking.mes,ranking.ano))}</h2>
-        ${ranking.ranking.length?`<div class="table-wrap public-ranking-table"><table><thead><tr><th>Posição</th><th>Colaborador</th><th>${ranking.ranking.some(item=>item.kit)?'Resgates':'Pontuação'}</th>${mostraDetalhes?'<th>Detalhes</th>':''}</tr></thead>
+        ${ranking.ranking.length?`<div class="table-wrap public-ranking-table"><table><thead><tr><th>Posição</th><th>Colaborador</th><th>${ranking.ranking.some(item=>item.kit)?'Cartelas':'Pontuação'}</th>${mostraDetalhes?'<th>Detalhes</th>':''}</tr></thead>
           <tbody>${ranking.ranking.map((item,index)=>{
             const detalhesDisponiveis=!!(item.detalhes&&item.detalhes.length);
             const resumoTroca=item.resumoTroca;
