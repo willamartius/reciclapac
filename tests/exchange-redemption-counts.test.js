@@ -12,6 +12,7 @@ test('public exchange ranking separates issued cartelas from kit redemptions', (
   assert.match(views, /cartelasMes:trocas\.filter\(t=>t\.data\.slice\(0,7\)===chave\)/);
   assert.match(views, /resgatesMes:trocas\.filter\(t=>t\.data\.slice\(0,7\)===chave\)/);
   assert.match(views, /item\.kit\.cartelasMes/);
+  assert.match(views, /cartelasMes=Number\(item\.kit\?\.cartelasMes\?\?\(\(Number\(item\.kit\?\.resgatesMes\)\|\|0\)\*\(Number\(item\.kit\?\.cartelasPorKit\)\|\|1\)\)\)\|\|0/);
   assert.match(views, /fmt\(kit\.resgatesMes\|\|0\)\} resgates/);
 });
 
