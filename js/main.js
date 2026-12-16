@@ -511,17 +511,10 @@ function aplicarEstiloAvisoPublico(id, propriedade, valor){
   selecaoAvisoPublico={id,intervalo:novoIntervalo.cloneRange()};
 }
 function contarCaracteresAvisoPublicoHtml(conteudo){
-  const texto=String(conteudo||'')
-    .replace(/<br\s*\/?>/gi,'\n')
-    .replace(/<\/(p|div|li)>/gi,'\n')
-    .replace(/<[^>]+>/g,'')
-    .replace(/&nbsp;/gi,' ')
-    .replace(/&amp;/gi,'&')
-    .replace(/&lt;/gi,'<')
-    .replace(/&gt;/gi,'>')
-    .replace(/&quot;/gi,'"')
-    .replace(/&#39;|&apos;/gi,"'")
-    .replace(/\r\n?/g,'\n');
+  const modelo=document.createElement('template');
+  modelo.innerHTML=String(conteudo||'');
+  modelo.content.querySelectorAll('br,p,div,li').forEach(elemento=>elemento.appendChild(document.createTextNode('\n')));
+  const texto=(modelo.content.textContent||'').replace(/\u00a0/g,' ').replace(/\r\n?/g,'\n');
   return texto.length;
 }
 function atualizarContadorAvisoPublico(id){
