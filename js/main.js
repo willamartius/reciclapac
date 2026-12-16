@@ -510,6 +510,20 @@ function aplicarEstiloAvisoPublico(id, propriedade, valor){
   selecao.addRange(novoIntervalo);
   selecaoAvisoPublico={id,intervalo:novoIntervalo.cloneRange()};
 }
+function contarCaracteresAvisoPublicoHtml(conteudo){
+  const texto=String(conteudo||'')
+    .replace(/<br\s*\/?>/gi,'\n')
+    .replace(/<\/(p|div|li)>/gi,'\n')
+    .replace(/<[^>]+>/g,'')
+    .replace(/&nbsp;/gi,' ')
+    .replace(/&amp;/gi,'&')
+    .replace(/&lt;/gi,'<')
+    .replace(/&gt;/gi,'>')
+    .replace(/&quot;/gi,'"')
+    .replace(/&#39;|&apos;/gi,"'")
+    .replace(/\r\n?/g,'\n');
+  return texto.length;
+}
 function atualizarContadorAvisoPublico(id){
   const campo=document.getElementById(id),contador=document.getElementById(id+'Contador');
   if(!campo||!contador)return;
@@ -578,6 +592,16 @@ window.alterarTamanhoAvisoPublico=alterarTamanhoAvisoPublico;
 window.formatarAvisoPublico=formatarAvisoPublico;
 window.colarTextoSimplesAvisoPublico=colarTextoSimplesAvisoPublico;
 window.atualizarContadorAvisoPublico=atualizarContadorAvisoPublico;
+function alternarVisibilidadeSenhaSolicitacaoTroca(botao){
+  const campo=document.getElementById('senhaSolicitacaoTrocaInput');
+  if(!campo||!botao)return;
+  const mostrar=campo.type==='password';
+  campo.type=mostrar?'text':'password';
+  botao.textContent=mostrar?'Ocultar':'Mostrar';
+  botao.setAttribute('aria-pressed',mostrar?'true':'false');
+  botao.setAttribute('aria-label',mostrar?'Ocultar senha de solicitação de troca':'Mostrar senha de solicitação de troca');
+}
+window.alternarVisibilidadeSenhaSolicitacaoTroca=alternarVisibilidadeSenhaSolicitacaoTroca;
 window.atualizarTamanhoFonteAvisoPublico=atualizarTamanhoFonteAvisoPublico;
 async function salvarAvisoPublico(tipo){
   if(!exigirAdmin()) return;
@@ -699,7 +723,7 @@ function renderConfig(){
             </span>
           </div>
           <div id="avisoManutencaoPublicaInput" class="rich-text-editor" contenteditable="true" spellcheck="false" onpaste="colarTextoSimplesAvisoPublico(event,this.id)" oninput="atualizarContadorAvisoPublico(this.id);atualizarTamanhoFonteAvisoPublico(this.id)" onkeyup="atualizarTamanhoFonteAvisoPublico(this.id)" onmouseup="atualizarTamanhoFonteAvisoPublico(this.id)" onclick="atualizarTamanhoFonteAvisoPublico(this.id)" onfocus="atualizarContadorAvisoPublico(this.id);atualizarTamanhoFonteAvisoPublico(this.id)" role="textbox" aria-multiline="true" aria-label="Mensagem extra na página de manutenção" data-placeholder="Opcional: aparece abaixo do aviso padrão">${sanitizarAvisoPublicoHtml(STATE.avisoManutencaoPublico||STATE.config?.avisoManutencaoPublico||'')}</div>
-          <div class="rich-text-editor-meta"><span id="avisoManutencaoPublicaInputContador" class="rich-text-character-count" aria-live="polite">0 / 5.000 caracteres</span></div>
+          <div class="rich-text-editor-meta"><span id="avisoManutencaoPublicaInputContador" class="rich-text-character-count" aria-live="polite">${contarCaracteresAvisoPublicoHtml(sanitizarAvisoPublicoHtml(STATE.avisoManutencaoPublico||STATE.config?.avisoManutencaoPublico||'')).toLocaleString('pt-BR')} / 5.000 caracteres</span></div>
         </div>
         <div class="public-notice-actions"><button class="btn btn-outline btn-sm" type="button" onclick="limparAvisoPublico('manutencao')">Limpar</button><button class="btn btn-primary btn-sm" type="button" onclick="salvarAvisoPublico('manutencao')">Salvar</button></div>
       </section>
@@ -729,7 +753,7 @@ function renderConfig(){
             </span>
           </div>
           <div id="avisoRankingPublicoInput" class="rich-text-editor" contenteditable="true" spellcheck="false" onpaste="colarTextoSimplesAvisoPublico(event,this.id)" oninput="atualizarContadorAvisoPublico(this.id);atualizarTamanhoFonteAvisoPublico(this.id)" onkeyup="atualizarTamanhoFonteAvisoPublico(this.id)" onmouseup="atualizarTamanhoFonteAvisoPublico(this.id)" onclick="atualizarTamanhoFonteAvisoPublico(this.id)" onfocus="atualizarContadorAvisoPublico(this.id);atualizarTamanhoFonteAvisoPublico(this.id)" role="textbox" aria-multiline="true" aria-label="Mensagem extra no ranking público" data-placeholder="Opcional: aparece acima dos filtros do ranking">${sanitizarAvisoPublicoHtml(STATE.avisoRankingPublico||STATE.config?.avisoRankingPublico||'')}</div>
-          <div class="rich-text-editor-meta"><span id="avisoRankingPublicoInputContador" class="rich-text-character-count" aria-live="polite">0 / 5.000 caracteres</span></div>
+          <div class="rich-text-editor-meta"><span id="avisoRankingPublicoInputContador" class="rich-text-character-count" aria-live="polite">${contarCaracteresAvisoPublicoHtml(sanitizarAvisoPublicoHtml(STATE.avisoRankingPublico||STATE.config?.avisoRankingPublico||'')).toLocaleString('pt-BR')} / 5.000 caracteres</span></div>
         </div>
         <div class="public-notice-actions"><button class="btn btn-outline btn-sm" type="button" onclick="limparAvisoPublico('ranking')">Limpar</button><button class="btn btn-primary btn-sm" type="button" onclick="salvarAvisoPublico('ranking')">Salvar</button></div>
       </section>
@@ -739,7 +763,7 @@ function renderConfig(){
     <div class="section-title">Senha de solicitação de troca</div>
     <div class="card">
       <p class="small-note">Defina uma senha que será pedida na página pública depois que o colaborador clicar em "Solicitar troca". Deixe em branco para não exigir senha.</p>
-      <div class="field"><label for="senhaSolicitacaoTrocaInput">Senha</label><input id="senhaSolicitacaoTrocaInput" type="text" autocomplete="off" value="${escapeHtml(STATE.senhaSolicitacaoTroca||'')}" ${STATE.salvandoSenhaSolicitacaoTroca?'disabled':''}></div>
+      <div class="field"><label for="senhaSolicitacaoTrocaInput">Senha</label><div class="password-field"><input id="senhaSolicitacaoTrocaInput" type="password" autocomplete="off" value="${escapeHtml(STATE.senhaSolicitacaoTroca||'')}" ${STATE.salvandoSenhaSolicitacaoTroca?'disabled':''}><button class="btn btn-outline btn-sm" type="button" aria-controls="senhaSolicitacaoTrocaInput" aria-pressed="false" aria-label="Mostrar senha de solicitação de troca" onclick="alternarVisibilidadeSenhaSolicitacaoTroca(this)" ${STATE.salvandoSenhaSolicitacaoTroca?'disabled':''}>Mostrar</button></div></div>
       <button class="btn btn-outline" onclick="salvarSenhaSolicitacaoTroca()" ${STATE.salvandoSenhaSolicitacaoTroca?'disabled':''}>Salvar senha</button>
       <p id="senhaSolicitacaoTrocaErro" class="auth-error" role="alert" ${STATE.erroSenhaSolicitacaoTroca?'':'hidden'}>${escapeHtml(STATE.erroSenhaSolicitacaoTroca)}</p>
     </div>
