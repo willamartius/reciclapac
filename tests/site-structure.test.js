@@ -393,6 +393,14 @@ test('avisos públicos permitem ajustar tamanho em px, usar amostras de cor e sa
   assert.ok(main.includes("novoIntervalo.setStartBefore(inseridos[0])"));
   assert.ok(main.includes("event.clipboardData.getData('text/plain')"));
   assert.match(main,/function atualizarContadorAvisoPublico\(id\)/);
+  assert.match(main,/function contarCaracteresAvisoPublicoHtml\(conteudo\)/);
+  assert.ok(main.includes("const modelo=document.createElement('template');"));
+  assert.equal((main.match(/contarCaracteresAvisoPublicoHtml\(sanitizarAvisoPublicoHtml/g)||[]).length,2);
+  assert.doesNotMatch(main,/id="(?:avisoManutencaoPublicaInput|avisoRankingPublicoInput)Contador"[^>]*>0 \/ 5\.000 caracteres/);
+  assert.ok(main.includes('id="senhaSolicitacaoTrocaInput" type="password"'));
+  assert.ok(main.includes('onclick="alternarVisibilidadeSenhaSolicitacaoTroca(this)"'));
+  assert.match(main,/function alternarVisibilidadeSenhaSolicitacaoTroca\(botao\)/);
+  assert.ok(css.includes('.password-field{'));
   assert.match(main,/function atualizarTamanhoFonteAvisoPublico\(id\)/);
   assert.equal((main.match(/class="rich-text-character-count"/g)||[]).length,2);
   assert.equal((main.match(/oninput="atualizarContadorAvisoPublico\(this\.id\);atualizarTamanhoFonteAvisoPublico\(this\.id\)"/g)||[]).length,2);
