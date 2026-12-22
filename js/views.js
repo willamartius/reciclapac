@@ -29,16 +29,16 @@ function icon(name,size=18){ return `<svg width="${size}" height="${size}" viewB
 
 /* ---------- ROTEAMENTO / RENDER RAIZ ---------- */
 const NAV_ITEMS_BASE = [
-  {key:'dashboard', label:'Painel geral', icon:'dashboard'},
-  {key:'colaboradores', label:'Colaboradores', icon:'colaboradores'},
-  {key:'entregas', label:'Entregas', icon:'entregas'},
-  {key:'registro-express', label:'Registro express', icon:'registro'},
-  {key:'ranking', label:'Ranking mensal', icon:'ranking'},
-  {key:'historico', label:'Histórico', icon:'historico'},
-  {key:'relatorios', label:'Relatórios', icon:'relatorios'},
+  {key:'dashboard', label:'Painel', icon:'dashboard', grupo:'Rotina'},
+  {key:'entregas', label:'Entregas', icon:'entregas', grupo:'Rotina'},
+  {key:'registro-express', label:'Registro express', icon:'registro', grupo:'Rotina'},
+  {key:'colaboradores', label:'Colaboradores', icon:'colaboradores', grupo:'Rotina'},
+  {key:'ranking', label:'Ranking', icon:'ranking', grupo:'Acompanhamento'},
+  {key:'historico', label:'Histórico', icon:'historico', grupo:'Acompanhamento'},
+  {key:'relatorios', label:'Relatórios', icon:'relatorios', grupo:'Acompanhamento'},
 ];
-const NAV_ITEM_TRASH = {key:'lixeira', label:'Itens apagados', icon:'trash'};
-const NAV_ITEM_CONFIG = {key:'config', label:'Configurações', icon:'config'};
+const NAV_ITEM_TRASH = {key:'lixeira', label:'Lixeira', icon:'trash', grupo:'Sistema'};
+const NAV_ITEM_CONFIG = {key:'config', label:'Configurações', icon:'config', grupo:'Sistema'};
 function navItemsVisiveis(){
   const itens = STATE.isAdmin
     ? [...NAV_ITEMS_BASE, NAV_ITEM_TRASH, NAV_ITEM_CONFIG]
@@ -988,8 +988,8 @@ function renderTabelaDetalhesMateriais(categorias, ordemPublicaFixa=false){
 }
 async function voltarAoRankingPublico(){
   if(STATE.authUser && FIREBASE_AUTH){
-    try { await FIREBASE_AUTH.signOut(); }
-    catch(e){ console.error('Erro ao sair para o ranking público',e); alert('Não foi possível sair da conta. Tente novamente.'); return; }
+    await sairAdmin();
+    return;
   }
   STATE.mostrarLogin=false;
   STATE.authError='';
@@ -1036,8 +1036,9 @@ function renderApp(){
         </div>
       </div>
       <div class="nav">
-        ${navItems.map(n=>`<button data-view="${n.key}" class="${n.key===STATE.view?'active':''}" onclick="irPara('${n.key}')">${icon(n.icon)}${n.label}</button>`).join('')}
-        <button class="nav-help" type="button" onclick="abrirAjuda()">${icon('help')}Como usar o painel</button>
+        ${navItems.map((n,i)=>`${i===0||navItems[i-1].grupo!==n.grupo?`<div class="nav-group">${n.grupo}</div>`:''}<button data-view="${n.key}" class="${n.key===STATE.view?'active':''}" onclick="irPara('${n.key}')">${icon(n.icon)}${n.label}</button>`).join('')}
+        <div class="nav-group">Ajuda</div>
+        <button class="nav-help" type="button" onclick="abrirAjuda()">${icon('help')}Como usar</button>
       </div>
       <div class="sidebar-foot">
         <div class="admin-pill">
