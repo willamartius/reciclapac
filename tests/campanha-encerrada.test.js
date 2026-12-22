@@ -103,3 +103,35 @@ test('regras do Firestore aceitam status e encerramento no ranking público', ()
   assert.match(rules, /'campanhaStatus', 'campanhaMesFim', 'campanhaAnoFim'/);
   assert.match(rules, /campanhaStatus in \['ativa', 'planejada', 'encerrada'\]/);
 });
+
+test('ranking público lê o status do documento mais recente de cada campanha', () => {
+  const views = read('js/views.js');
+  const inicio = views.indexOf('function statusCampanhaRankingPublico(');
+  const fim = views.indexOf('function renderRankingPublico()', inicio);
+  assert.ok(inicio >= 0 && fim > inicio);
+  const sandbox = {
+    mesAnoAtual: () => ({ mes: 12, ano: 2026 }),
+    statusEfetivoCampanha: campanha => {
+      if (campanha.status === 'encerrada') return 'encerrada';
+      const fimPeriodo = campanha.anoFim ? campanha.anoFim * 12 + campanha.mesFim : null;
+      return fimPeriodo !== null && fimPeriodo < 2026 * 12 + 12 ? 'encerrada' : campanha.status;
+    },
+  };
+  vm.createContext(sandbox);
+  new vm.Script(views.slice(inicio, fim), { filename: 'ranking-publico.js' }).runInContext(sandbox);
+
+  // Documentos antigos sem status não podem marcar a campanha como encerrada
+  // quando o documento do mês atual diz que ela está ativa.
+  const campanhas = sandbox.campanhasPublicasDoRanking([
+    { campanhaId: 'principal', campanhaNome: 'Reciclar é Cuidar da Casa Comum', mes: 5, ano: 2026 },
+    { campanhaId: 'principal', campanhaNome: 'Reciclar é Cuidar da Casa Comum', mes: 12, ano: 2026, campanhaStatus: 'ativa', campanhaMesFim: null, campanhaAnoFim: null },
+    { campanhaId: 'premios', campanhaNome: 'Show de Prêmios', mes: 8, ano: 2026 },
+    { campanhaId: 'premios', campanhaNome: 'Show de Prêmios', mes: 12, ano: 2026, campanhaStatus: 'ativa', campanhaMesFim: 12, campanhaAnoFim: 2026 },
+    { campanhaId: 'antiga', campanhaNome: 'Campanha antiga', mes: 3, ano: 2026, campanhaStatus: 'ativa', campanhaMesFim: 3, campanhaAnoFim: 2026 },
+  ]);
+  const porId = Object.fromEntries(campanhas.map(c => [c.id, c]));
+  assert.equal(porId.principal.status, 'ativa');
+  assert.equal(porId.premios.status, 'ativa');
+  assert.equal(porId.premios.mesFim, 12);
+  assert.equal(porId.antiga.status, 'encerrada');
+});
