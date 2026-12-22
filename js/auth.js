@@ -186,32 +186,29 @@ async function sincronizarRankingsPublicos(){
   if(rankingPublicoSyncPromise) return rankingPublicoSyncPromise;
   rankingPublicoSyncPendente=false;
   rankingPublicoSyncPromise=(async()=>{
-    const [colaboradores,entregas,transferencias,trocas,fechamentosMensais,campanhasCarregadas,metasSnapshots]=await Promise.all([
-      storageGet('colaboradores',[]),
-      storageGet('entregas',[]),
-      storageGet('transferencias',[]),
-      storageGet('trocas',[]),
-      storageGet('fechamentos',[]),
-      storageGet('campanhas',[]),
-      storageGet('metas',[]),
-    ]);
+    // Publica a partir dos dados já carregados em memória. Reler todas as
+    // coleções a cada sincronização era o maior gasto de quota do app, pois
+    // cada salvamento agenda uma sincronização logo em seguida.
     if(!rankingPublicoSyncAtivo || !podeEditarDados()) return;
-    STATE.colaboradores=colaboradores;
-    STATE.entregas=entregas;
-    STATE.transferencias=transferencias;
-    STATE.trocas=trocas;
-    STATE.fechamentosMensais=Array.isArray(fechamentosMensais)?fechamentosMensais:[];
-    STATE.campanhas=Array.isArray(campanhasCarregadas)?campanhasCarregadas:[];
-    STATE.metasSnapshots=metasSnapshots;
     const colecao=FIREBASE_DB.collection('reciclar-apac-public-ranking');
-    const snapshot=await colecao.get();
-    const documentos=new Map(snapshot.docs.map(doc=>[doc.id,doc.data()]));
+    // Reaproveita os documentos públicos já recebidos pelo listener. Só lê a
+    // coleção quando ainda não há uma cópia completa em memória.
+    let documentos;
+    if(rankingsPublicosBrutosCompletos && rankingsPublicosBrutos){
+      documentos=new Map(rankingsPublicosBrutos);
+    }else{
+      const snapshot=await colecao.get();
+      documentos=new Map(snapshot.docs.map(doc=>[doc.id,doc.data()]));
+      rankingsPublicosBrutos=new Map(documentos);
+      rankingsPublicosBrutosCompletos=true;
+    }
     const campanhas=STATE.campanhas;
     const campanhaIds=new Set(campanhas.map(campanha=>campanha.id));
-    for(const doc of snapshot.docs){
-      if(STATE.isAdmin && typeof doc.data().campanhaId==='string' && !campanhaIds.has(doc.data().campanhaId)){
-        await doc.ref.delete();
-        documentos.delete(doc.id);
+    for(const [id,documentoPublico] of [...documentos]){
+      if(STATE.isAdmin && typeof documentoPublico.campanhaId==='string' && !campanhaIds.has(documentoPublico.campanhaId)){
+        await colecao.doc(id).delete();
+        documentos.delete(id);
+        if(rankingsPublicosBrutos) rankingsPublicosBrutos.delete(id);
       }
     }
     const atual=mesAnoAtual();
@@ -345,6 +342,7 @@ async function sincronizarRankingsPublicos(){
         };
         await colecao.doc(id).set(documento);
         documentos.set(id,documento);
+        if(rankingsPublicosBrutos) rankingsPublicosBrutos.set(id,documento);
       }
     }
     rankingPublicoUltimoMesSincronizado=chaveMA(atual.mes,atual.ano);

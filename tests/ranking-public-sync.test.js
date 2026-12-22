@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const authSource = fs.readFileSync(path.join(__dirname, '..', 'js', 'auth.js'), 'utf8');
 
-test('public ranking reloads all source collections before publishing', async () => {
+test('public ranking publishes from memory without rereading source collections', async () => {
   const remote = {
     colaboradores: [{id: 'remoto', nome: 'Ana Remota', status: 'ativo'}],
     entregas: [{id: 'entrega-remota', campanhaId: 'campanha', data: '2026-10-01'}],
@@ -34,30 +34,34 @@ test('public ranking reloads all source collections before publishing', async ()
 
   vm.createContext(sandbox);
   new vm.Script(`
+    const remote = globalThis.remote;
     let rankingPublicoSyncAtivo = true;
     let rankingPublicoSyncPromise = null;
     let rankingPublicoSyncPendente = false;
     let rankingPublicoSyncTimer = null;
     let rankingPublicoSyncMesTimer = null;
     let rankingPublicoUltimoMesSincronizado = '';
+    let rankingsPublicosBrutos = null;
+    let rankingsPublicosBrutosCompletos = false;
     const STORAGE_MODE = 'firestore';
     const PUBLIC_RANKING_SOURCE_KEYS = new Set();
     const STATE = {
-      colaboradores: [{id: 'antigo', nome: 'Cache antigo', status: 'ativo'}],
-      entregas: [], transferencias: [], trocas: [], fechamentosMensais: [], campanhas: [], metasSnapshots: [],
+      colaboradores: remote.colaboradores,
+      entregas: remote.entregas, transferencias: [], trocas: [],
+      fechamentosMensais: remote.fechamentos, campanhas: remote.campanhas, metasSnapshots: remote.metas,
       isAdmin: true, isOperator: false, authUser: null,
     };
     const FIREBASE_DB = {
       collection(nome) {
         if (nome !== 'reciclar-apac-public-ranking') throw new Error('Coleção inesperada: ' + nome);
         return {
-          get: async () => ({docs: []}),
+          get: async () => { reads.push('public-ranking'); return {docs: []}; },
           doc: id => ({set: async documento => published.push({id, documento})}),
         };
       },
     };
     function podeEditarDados() { return true; }
-    async function storageGet(chave) { reads.push(chave); return remote[chave]; }
+    async function storageGet(chave) { reads.push(chave); throw new Error('Sincronização não deve reler ' + chave); }
     function mesAnoAtual() { return {mes: 10, ano: 2026}; }
     function chaveMA(mes, ano) { return ano + '-' + String(mes).padStart(2, '0'); }
     function todosMesesEntre(mes, ano) { return [{mes, ano}]; }
@@ -93,7 +97,6 @@ test('public ranking reloads all source collections before publishing', async ()
     function dataCivilHojeISO() { return '2026-10-15'; }
     function serializarEstavel(valor) { return JSON.stringify(valor); }
     function renderApp() {}
-    const remote = globalThis.remote;
     const reads = globalThis.reads;
     const published = globalThis.published;
   `, {filename: 'ranking-public-sync-setup.js'}).runInContext(sandbox);
@@ -101,9 +104,9 @@ test('public ranking reloads all source collections before publishing', async ()
   new vm.Script('globalThis.executarSync = sincronizarRankingsPublicos; globalThis.estado = STATE;').runInContext(sandbox);
 
   await sandbox.executarSync();
+  await sandbox.executarSync();
 
-  assert.deepEqual(reads, ['colaboradores', 'entregas', 'transferencias', 'trocas', 'fechamentos', 'campanhas', 'metas']);
-  assert.equal(sandbox.estado.colaboradores[0].nome, 'Ana Remota');
+  assert.deepEqual(reads, ['public-ranking']);
   assert.equal(published.length, 1);
   assert.equal(published[0].documento.ranking[0].nome, 'Ana Remota');
   assert.equal(published[0].documento.campanhaNome, 'Campanha remota');

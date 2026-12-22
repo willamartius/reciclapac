@@ -137,6 +137,11 @@ let rankingPublicoSyncPromise = null;
 let rankingPublicoSyncPendente = false;
 let rankingPublicoUltimoMesSincronizado = '';
 let rankingsPublicosUnsubscribe = null;
+let rankingsPublicosBrutos = null;
+let rankingsPublicosBrutosCompletos = false;
+let rankingsPublicosHistoricoCompleto = false;
+let lixeiraCarregada = false;
+let lixeiraCarregando = null;
 let manutencaoPublicaUnsubscribe = null;
 let senhaSolicitacaoTrocaUnsubscribe = null;
 function formatarMensagemErroFirestore(erro, fallback='Não foi possível concluir a operação. Tente novamente.'){
@@ -541,7 +546,17 @@ async function carregarMarcadoresMigracao(){
   const snapshot=await FIREBASE_DB.collection('reciclar-apac-migrations').get();
   return new Set(snapshot.docs.filter(doc=>doc.data().schemaVersion===1).map(doc=>doc.id));
 }
+const MIGRACAO_VERIFICADA_KEY='reciclar-apac:migracao-legada-verificada:v1';
+function migracaoLegadaJaVerificada(){
+  try{ return localStorage.getItem(MIGRACAO_VERIFICADA_KEY)==='1'; }catch(e){ return false; }
+}
+function marcarMigracaoLegadaVerificada(){
+  try{ localStorage.setItem(MIGRACAO_VERIFICADA_KEY,'1'); }catch(e){ /* armazenamento indisponível */ }
+}
 async function migrarColecoesFirestoreLegadas(){
+  // Depois da primeira verificação neste navegador, não reler marcadores e
+  // config a cada login do administrador.
+  if(migracaoLegadaJaVerificada()) return;
   const base=FIREBASE_DB.collection('reciclar-apac');
   const migradas=await carregarMarcadoresMigracao();
   for(const key of FIRESTORE_MIGRATION_COLLECTIONS){
@@ -571,11 +586,21 @@ async function migrarColecoesFirestoreLegadas(){
       if(!await storageSet('config',config)) throw new Error('Não foi possível remover a senha antiga das configurações do Firebase.');
     }
   }
+  marcarMigracaoLegadaVerificada();
 }
 async function verificarMigracaoFirestoreLegada(){
+  if(migracaoLegadaJaVerificada()) return [];
   const base=FIREBASE_DB.collection('reciclar-apac');
   const pendentes=[];
-  const migradas=await carregarMarcadoresMigracao();
+  const [migradas,config]=await Promise.all([
+    carregarMarcadoresMigracao(),
+    base.doc('config').get(),
+  ]);
+  if(!config.exists || [...FIRESTORE_MIGRATION_COLLECTIONS].some(key=>!migradas.has(key))){
+    // Ainda pode haver dado legado para o administrador migrar. A lista de
+    // pendentes abaixo diz o que falta, sem reler marcadores nem config.
+    if(!config.exists) throw new Error('O administrador precisa entrar primeiro para inicializar o app e migrar os dados antigos.');
+  }
   for(const key of FIRESTORE_MIGRATION_COLLECTIONS){
     if(migradas.has(key)) continue;
     const legado=await base.doc(key).get();
@@ -587,14 +612,11 @@ async function verificarMigracaoFirestoreLegada(){
     const atuais=await base.doc(key).collection('records').get();
     if(!firestoreCollectionMatches(registros,atuais)) pendentes.push(key);
   }
-  return pendentes;
-}
-async function verificarInstalacaoFirestore(){
-  const config=await FIREBASE_DB.collection('reciclar-apac').doc('config').get();
-  const marcadores=await FIREBASE_DB.collection('reciclar-apac-migrations').get();
-  if(!config.exists || [...FIRESTORE_MIGRATION_COLLECTIONS].some(key=>!marcadores.docs.some(doc=>doc.id===key && doc.data().schemaVersion===1))){
+  if(!pendentes.length && [...FIRESTORE_MIGRATION_COLLECTIONS].some(key=>!migradas.has(key))){
     throw new Error('O administrador precisa entrar primeiro para inicializar o app e migrar os dados antigos.');
   }
+  if(!pendentes.length) marcarMigracaoLegadaVerificada();
+  return pendentes;
 }
 function defaultConfig(){
   return {
@@ -789,14 +811,26 @@ async function migrarParaCampanhas(configAntigo){
 }
 
 /* ---------- CARREGAMENTO INICIAL ---------- */
+async function carregarLixeiraSeNecessario(){
+  if(lixeiraCarregada || !STATE.isAdmin) return;
+  if(lixeiraCarregando) return lixeiraCarregando;
+  lixeiraCarregando=(async()=>{
+    STATE.lixeira=await storageGet('lixeira', []);
+    lixeiraCarregada=true;
+    await limparLixeiraExpirada();
+  })();
+  try{ await lixeiraCarregando; }
+  finally{ lixeiraCarregando=null; }
+}
 async function carregarDados(){
-  const [colaboradores,entregas,transferencias,trocas,fechamentosMensais,lixeira,metas,config,campanhas]=await Promise.all([
+  // A lixeira só é lida quando o administrador abre Itens apagados. Ler a
+  // coleção inteira a cada login gastava quota sem uso na maioria das sessões.
+  const [colaboradores,entregas,transferencias,trocas,fechamentosMensais,metas,config,campanhas]=await Promise.all([
     storageGet('colaboradores', []),
     storageGet('entregas', []),
     storageGet('transferencias', []),
     storageGet('trocas', []),
     storageGet('fechamentos', []),
-    STATE.isAdmin ? storageGet('lixeira', []) : Promise.resolve([]),
     storageGet('metas', []),
     storageGet('config', null),
     storageGet('campanhas', null),
@@ -806,8 +840,8 @@ async function carregarDados(){
   STATE.transferencias = transferencias;
   STATE.trocas = trocas;
   STATE.fechamentosMensais = Array.isArray(fechamentosMensais)?fechamentosMensais:[];
-  STATE.lixeira = lixeira;
-  await limparLixeiraExpirada();
+  STATE.lixeira = [];
+  lixeiraCarregada = false;
   STATE.metasSnapshots = metas;
   STATE.config = config;
   const configAntigoParaMigrar = STATE.config; // pode conter metasDefault/metasHistorico do formato anterior

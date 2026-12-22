@@ -394,6 +394,13 @@ function resumoItemLixeira(item){
 }
 function renderLixeira(){
   if(!STATE.isAdmin) return `<div class="card"><div class="empty-state">Esta área é restrita ao administrador.</div></div>`;
+  if(!lixeiraCarregada){
+    carregarLixeiraSeNecessario().then(()=>renderApp()).catch(erro=>{
+      console.error('Erro ao carregar itens apagados',erro);
+      mostrarErroOperacao('Não foi possível carregar os itens apagados. Atualize a página e tente novamente.');
+    });
+    return `<div class="card"><div class="empty-state">Carregando itens apagados…</div></div>`;
+  }
   const itens=[...STATE.lixeira]
     .filter(item=>Date.now()-Date.parse(item.excluidoEm)<PRAZO_LIXEIRA_MS)
     .sort((a,b)=>Date.parse(b.excluidoEm)-Date.parse(a.excluidoEm));
@@ -645,7 +652,6 @@ function renderConfig(){
       <button type="button" class="settings-tab ${abaConfiguracoesAtiva==='campanhas'?'is-active':''}" role="tab" aria-selected="${abaConfiguracoesAtiva==='campanhas'?'true':'false'}" data-settings-tab="campanhas" onclick="selecionarAbaConfiguracoes('campanhas')">Campanhas</button>
       <button type="button" class="settings-tab ${abaConfiguracoesAtiva==='backup'?'is-active':''}" role="tab" aria-selected="${abaConfiguracoesAtiva==='backup'?'true':'false'}" data-settings-tab="backup" onclick="selecionarAbaConfiguracoes('backup')">Backup</button>
       <button type="button" class="settings-tab ${abaConfiguracoesAtiva==='manutencao'?'is-active':''}" role="tab" aria-selected="${abaConfiguracoesAtiva==='manutencao'?'true':'false'}" data-settings-tab="manutencao" onclick="selecionarAbaConfiguracoes('manutencao')">Sistema</button>
-      <button type="button" class="settings-tab ${abaConfiguracoesAtiva==='tecnica'?'is-active':''}" role="tab" aria-selected="${abaConfiguracoesAtiva==='tecnica'?'true':'false'}" data-settings-tab="tecnica" onclick="selecionarAbaConfiguracoes('tecnica')">Desenvolvedor</button>
     </div>
     <div class="settings-panel" data-settings-panel="perfil" ${abaConfiguracoesAtiva!=='perfil'?'hidden':''}>
     <div class="section-title">Meu perfil</div>
@@ -782,25 +788,6 @@ function renderConfig(){
       ${renderCardBackupGoogleDriveConteudo()}
     </div>
 
-    </div>
-    <div class="settings-panel" data-settings-panel="tecnica" ${abaConfiguracoesAtiva!=='tecnica'?'hidden':''}>
-    <div class="section-title">Desenvolvedor</div>
-    <div class="card" id="firestoreMonitorContent" style="display:grid;gap:12px;">
-      <p class="small-note">Preparando o monitoramento de leituras do Firestore…</p>
-    </div>
-
-    <div class="card settings-resources">
-      <div class="section-title" style="margin-top:0">Documentação e recursos</div>
-      <p class="small-note">Referências dos serviços usados pelo Reciclapac e documentos do sistema.</p>
-      <ul>
-        <li><a href="https://github.com/willamartius/reciclapac" target="_blank" rel="noopener noreferrer">Repositório do Reciclapac no GitHub</a></li>
-        <li><a href="https://firebase.google.com/docs/firestore" target="_blank" rel="noopener noreferrer">Documentação do Cloud Firestore</a></li>
-        <li><a href="https://firebase.google.com/docs/projects/billing/firebase-pricing-plans" target="_blank" rel="noopener noreferrer">Planos e preços do Firebase</a></li>
-        <li><a href="https://developers.cloudflare.com/workers/" target="_blank" rel="noopener noreferrer">Documentação do Cloudflare Workers</a></li>
-        <li><a href="https://developers.google.com/drive/api/guides/about-sdk" target="_blank" rel="noopener noreferrer">Documentação da API do Google Drive</a></li>
-        <li><a href="/termos.html" target="_blank" rel="noopener noreferrer">Termos de uso</a> · <a href="/privacidade.html" target="_blank" rel="noopener noreferrer">Política de privacidade</a></li>
-      </ul>
-    </div>
     </div>
   `;
 }
@@ -1941,7 +1928,7 @@ async function processarSessaoFirebase(user){
   rankingPublicoSyncAtivo=false;
   clearTimeout(rankingPublicoSyncMesTimer);
   rankingPublicoUltimoMesSincronizado='';
-  await carregarRankingsPublicos();
+  await carregarRankingsPublicos(!!user);
   if(!user){
     STATE.loginCarregando=false;
     STATE.mostrarLogin=false;
@@ -1965,7 +1952,7 @@ async function processarSessaoFirebase(user){
   if(STATE.isAdmin){
     await migrarColecoesFirestoreLegadas();
   } else {
-    const [pendentes]=await Promise.all([verificarMigracaoFirestoreLegada(),verificarInstalacaoFirestore()]);
+    const pendentes=await verificarMigracaoFirestoreLegada();
     if(pendentes.length) throw new Error(`O administrador precisa migrar estes dados antes do acesso do operador: ${pendentes.join(', ')}.`);
   }
   await carregarDados();
@@ -1977,8 +1964,8 @@ async function processarSessaoFirebase(user){
   sincronizarRankingsPublicos().catch(mostrarErroSincronizacaoRankingPublico);
   finalizarCarregamento();
 }
-function carregarRankingsPublicos(){
-  if(!FIREBASE_DB) return;
+function carregarRankingsPublicos(completo=false){
+  if(!FIREBASE_DB) return Promise.resolve();
   if(!manutencaoPublicaUnsubscribe){
     manutencaoPublicaUnsubscribe=FIREBASE_DB.collection('reciclar-apac-public-settings').doc('maintenance').onSnapshot(documento=>{
       try{
@@ -2023,8 +2010,19 @@ function carregarRankingsPublicos(){
       if(primeiraLeitura && !STATE.authUser) finalizarCarregamento();
     });
   }
-  if(rankingsPublicosUnsubscribe) return;
-  rankingsPublicosUnsubscribe=FIREBASE_DB.collection('reciclar-apac-public-ranking').onSnapshot(snapshot=>{
+  if(rankingsPublicosUnsubscribe && completo===rankingsPublicosHistoricoCompleto) return Promise.resolve();
+  if(rankingsPublicosUnsubscribe) rankingsPublicosUnsubscribe();
+  rankingsPublicosHistoricoCompleto=completo;
+  // Visitante lê só o ano atual e o anterior. Meses mais antigos entram sob
+  // demanda pelo botão de histórico, em vez de custar leitura em toda visita.
+  const colecaoPublica=FIREBASE_DB.collection('reciclar-apac-public-ranking');
+  const consultaPublica=completo ? colecaoPublica : colecaoPublica.where('ano','>=',mesAnoAtual().ano-1);
+  return new Promise(resolve=>{
+  let primeiraEntrega=true;
+  rankingsPublicosUnsubscribe=consultaPublica.onSnapshot(snapshot=>{
+    rankingsPublicosBrutos=new Map(snapshot.docs.map(doc=>[doc.id,doc.data()]));
+    rankingsPublicosBrutosCompletos=completo;
+    if(primeiraEntrega){ primeiraEntrega=false; resolve(); }
     try{
     const rankingAnterior=rankingPublicoPorId(STATE.rankingPublicoSelecionadoId);
     const rankingMaisRecenteAnterior=[...STATE.rankingsPublicos]
@@ -2149,6 +2147,9 @@ function carregarRankingsPublicos(){
         id:doc.id,
         campanhaId:data.campanhaId,
         campanhaNome:data.campanhaNome,
+        campanhaStatus:data.campanhaStatus,
+        campanhaMesFim:data.campanhaMesFim??null,
+        campanhaAnoFim:data.campanhaAnoFim??null,
         mes:data.mes,
         ano:data.ano,
         atualizadoEm:data.atualizadoEm,
@@ -2177,20 +2178,21 @@ function carregarRankingsPublicos(){
     STATE.rankingsPublicos=[];
     STATE.erroRankingPublico='Não foi possível carregar o ranking público. Tente atualizar a página.';
     if(!STATE.authUser) renderApp();
+    if(primeiraEntrega){ primeiraEntrega=false; resolve(); }
+  });
   });
 }
-const _origRenderApp = renderApp;
-renderApp = function(){
-  _origRenderApp();
-  if(STATE.view==='config' && STATE.isAdmin && typeof renderMonitoramentoFirestore==='function') setTimeout(renderMonitoramentoFirestore,0);
-};
+function carregarHistoricoCompletoRankingPublico(){
+  carregarRankingsPublicos(true).then(()=>renderApp());
+}
+window.carregarHistoricoCompletoRankingPublico=carregarHistoricoCompletoRankingPublico;
 iniciar();
 
 let abaConfiguracoesAtiva='perfil';
 function selecionarAbaConfiguracoes(aba){
   const raiz=document.querySelector('#viewContent .settings-tabs');
   if(!raiz)return;
-  const permitidas=['perfil','campanhas','backup','manutencao','tecnica'];
+  const permitidas=['perfil','campanhas','backup','manutencao'];
   abaConfiguracoesAtiva=permitidas.includes(aba)?aba:'perfil';
   const ativa=abaConfiguracoesAtiva;
   document.querySelectorAll('#viewContent [data-settings-panel]').forEach(p=>{p.hidden=p.dataset.settingsPanel!==ativa;});

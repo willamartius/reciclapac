@@ -13,7 +13,7 @@ const appScripts = scriptTags.filter(src => src.startsWith('js/'));
 test('index.html carrega CSS e scripts do app em arquivos separados, em ordem', () => {
   assert.match(html, /<link rel="stylesheet" href="css\/styles\.css/);
   assert.deepEqual(appScripts, [
-    'js/core.js', 'js/views.js', 'js/delivery-timestamps.js', 'js/auth.js', 'js/fichas.js', 'js/registro-express.js', 'js/transfers-exchange.js', 'js/monthly-close.js', 'js/share.js', 'js/monitoramento.js', 'js/main.js'
+    'js/core.js', 'js/views.js', 'js/delivery-timestamps.js', 'js/auth.js', 'js/fichas.js', 'js/registro-express.js', 'js/transfers-exchange.js', 'js/monthly-close.js', 'js/share.js', 'js/main.js'
   ]);
   assert.ok(scriptTags.indexOf('ranking-logic.js') < scriptTags.indexOf('js/core.js'));
   assert.ok(scriptTags.indexOf('monthly-close-logic.js') < scriptTags.indexOf('js/core.js'));
@@ -192,17 +192,15 @@ test('modo de manutenção pública não exibe solicitação de troca nem rodap�
 });
 
 
-test('Área técnica do Firestore é carregada e fica nas Configurações administrativas', () => {
-  const monitor = read('js/monitoramento.js');
+test('seção Desenvolvedor fica desabilitada e o monitoramento não carrega', () => {
   const main = read('js/main.js');
-  assert.ok(appScripts.includes('js/monitoramento.js'));
-  assert.match(main, /Desenvolvedor/);
-  assert.match(main, /firestoreMonitorContent/);
-  assert.match(main, /renderMonitoramentoFirestore/);
-  assert.match(monitor, /firestore-usage/);
-  assert.match(monitor, /reciclapac:firestore-read-monitor:v1/);
-  assert.match(monitor, /emulator/);
-  assert.match(monitor, /não geram gravações no Firestore/);
+  const html = read('index.html');
+  assert.ok(!appScripts.includes('js/monitoramento.js'));
+  assert.doesNotMatch(html, /monitoramento\.js/);
+  assert.doesNotMatch(main, /data-settings-tab="tecnica"/);
+  assert.doesNotMatch(main, />Desenvolvedor<\/button>/);
+  assert.doesNotMatch(main, /firestoreMonitorContent/);
+  assert.doesNotMatch(main, /renderMonitoramentoFirestore/);
 });
 
 test('navegação mantém o shell e reseta a rolagem uma vez após atualizar a seção', () => {
@@ -265,12 +263,12 @@ test('Configurações administrativas têm abas, mantêm alvos de funções e do
   const views = read('js/views.js');
   const monitor = read('js/monitoramento.js');
   const privacy = read('privacidade.html');
-  for (const aba of ['perfil','campanhas','backup','manutencao','tecnica']) {
+  for (const aba of ['perfil','campanhas','backup','manutencao']) {
     assert.match(main, new RegExp('data-settings-panel="' + aba + '"'));
     assert.match(main, new RegExp('data-settings-tab="' + aba + '"'));
   }
   assert.match(main, /function selecionarAbaConfiguracoes\(aba\)/);
-  assert.match(main, />Desenvolvedor<\/button>/);
+  assert.doesNotMatch(main, />Desenvolvedor<\/button>/);
   assert.match(main, /async function salvarAvisoPublico\(tipo\)/);
   assert.match(main, /avisoManutencaoPublicaInput/);
   assert.match(main, /avisoRankingPublicoInput/);
@@ -281,7 +279,7 @@ test('Configurações administrativas têm abas, mantêm alvos de funções e do
   assert.match(read('css/styles.css'), /settings-tab\.is-active\{background:var\(--verde-600\);color:#fff/);
   assert.match(read('css/styles.css'), /toggle-switch input:checked\+\.toggle-switch-track\{background:var\(--verde-600\);/);
   assert.match(views, /selecionarAbaConfiguracoes\('perfil'\)/);
-  for (const id of ['filtroStatusCampanha','tabelaCampanhasWrap','manutencaoPublicaCheckbox','cardBackupGoogleDrive','firestoreMonitorContent']) assert.ok(main.includes('id="' + id + '"'), 'preserva o alvo ' + id);
+  for (const id of ['filtroStatusCampanha','tabelaCampanhasWrap','manutencaoPublicaCheckbox','cardBackupGoogleDrive']) assert.ok(main.includes('id="' + id + '"'), 'preserva o alvo ' + id);
   assert.match(monitor, /reciclapac:firestore-reference-plan:v1/);
   assert.match(monitor, /<option value="spark"/);
   assert.match(monitor, /<option value="blaze"/);
@@ -306,7 +304,6 @@ test('avisos públicos usam salvar e limpar, e links legais abrem em nova guia',
   assert.match(main, /avisoRankingPublicoInput/);
   assert.doesNotMatch(main, /mostrarAvisoManutencaoPublicoCheckbox/);
   assert.doesNotMatch(main, /mostrarAvisoRankingPublicoCheckbox/);
-  assert.match(main, /target="_blank" rel="noopener noreferrer"/);
   assert.match(views, /href="termos\.html" target="_blank" rel="noopener noreferrer"/);
   assert.match(views, /href="privacidade\.html" target="_blank" rel="noopener noreferrer"/);
 });

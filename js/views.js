@@ -417,6 +417,7 @@ function renderRankingPublico(){
         </table></div>
         `:`<div class="empty-state">Ainda não há colaboradores com movimentação neste período.</div>`}
         <p class="small-note" style="margin:12px 0 0;">Atualizado automaticamente em ${escapeHtml(new Date(ranking.atualizadoEm).toLocaleString('pt-BR'))}.</p>
+        ${rankingsPublicosHistoricoCompleto?'':'<button class="btn btn-ghost btn-sm" type="button" style="margin-top:8px;" onclick="carregarHistoricoCompletoRankingPublico()">Ver meses anteriores</button>'}
       ` : `<div class="empty-state">${STATE.erroRankingPublico?'Não foi possível carregar o ranking público.':'A página pública será preenchida automaticamente após um administrador ou operador abrir o aplicativo.'}</div>`}
       <p class="small-note" style="margin:16px 0 0;">A página apresenta a classificação e os saldos mensais por material. Solicitações de troca só alteram os saldos depois da conferência e aprovação de um administrador.</p>
     </section>
