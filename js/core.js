@@ -183,6 +183,13 @@ function inicializarFirebase(config){
     if(!firebase.apps.length) firebase.initializeApp(configuracaoAtiva);
     FIREBASE_DB = firebase.firestore();
     FIREBASE_AUTH = firebase.auth();
+    if(!localEmulatorsAtivos && typeof FIREBASE_DB.enablePersistence==='function'){
+      // Cache local sincronizado: login repetido no mesmo navegador lê do
+      // servidor só o que mudou, em vez de baixar o histórico inteiro.
+      FIREBASE_DB.enablePersistence({synchronizeTabs:true}).catch(erro=>{
+        console.info('Cache local do Firestore indisponível neste navegador.', erro && erro.code);
+      });
+    }
     if(localEmulatorsAtivos){
       FIREBASE_DB.useEmulator('127.0.0.1',8080);
       FIREBASE_AUTH.useEmulator('http://127.0.0.1:9099',{disableWarnings:true});

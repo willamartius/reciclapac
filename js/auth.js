@@ -63,7 +63,16 @@ async function confirmarLoginAdmin(){
 }
 async function sairAdmin(){
   if(!FIREBASE_AUTH) return;
-  try { await FIREBASE_AUTH.signOut(); }
+  try {
+    await FIREBASE_AUTH.signOut();
+    // Apaga a cópia local sincronizada para não deixar dado do painel
+    // guardado no navegador depois de sair, principalmente em pc compartilhado.
+    if(FIREBASE_DB && typeof FIREBASE_DB.terminate==='function'){
+      await FIREBASE_DB.terminate();
+      if(typeof FIREBASE_DB.clearPersistence==='function') await FIREBASE_DB.clearPersistence();
+      window.location.reload();
+    }
+  }
   catch(e){ console.error('Erro ao sair da conta',e); alert('Não foi possível encerrar a sessão. Tente novamente.'); }
 }
 window.abrirLoginAdmin=abrirLoginAdmin; window.confirmarLoginAdmin=confirmarLoginAdmin; window.sairAdmin=sairAdmin;

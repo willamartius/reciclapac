@@ -38,3 +38,23 @@ test('ranking público do visitante lê só anos recentes e histórico é sob de
   assert.match(views, /Ver meses anteriores/);
   assert.match(views, /carregarHistoricoCompletoRankingPublico\(\)/);
 });
+
+test('cache local sincronizado liga fora do emulador e limpa ao sair', () => {
+  const core = read('js/core.js');
+  const auth = read('js/auth.js');
+  assert.match(core, /enablePersistence\(\{synchronizeTabs:true\}\)/);
+  assert.match(core, /!localEmulatorsAtivos && typeof FIREBASE_DB\.enablePersistence/);
+  assert.match(auth, /clearPersistence\(\)/);
+  assert.match(auth, /FIREBASE_DB\.terminate\(\)/);
+});
+
+test('menu agrupado com nomes curtos e rotina primeiro', () => {
+  const views = read('js/views.js');
+  assert.match(views, /grupo:'Rotina'/);
+  assert.match(views, /grupo:'Acompanhamento'/);
+  assert.match(views, /grupo:'Sistema'/);
+  assert.match(views, /label:'Painel'/);
+  assert.match(views, /label:'Ranking'/);
+  assert.match(views, /label:'Lixeira'/);
+  assert.ok(views.indexOf("key:'entregas'") < views.indexOf("key:'ranking'"));
+});
