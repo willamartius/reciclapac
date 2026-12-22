@@ -325,15 +325,28 @@ function statusCampanhaRankingPublico(item){
   const atual=mesAnoAtual();
   return (Number(item.ano)*12+Number(item.mes) < atual.ano*12+atual.mes) ? 'encerrada' : 'ativa';
 }
+/* Uma entrada por campanha, sempre a partir do documento mais recente dela.
+   Não usar new Map com a lista ordenada do mais recente para o mais antigo:
+   no Map o último valor vence, e o status acabaria vindo do mês mais velho. */
+function campanhasPublicasDoRanking(rankings){
+  const porCampanha=new Map();
+  [...rankings]
+    .sort((a,b)=>(b.ano*12+b.mes)-(a.ano*12+a.mes))
+    .forEach(item=>{
+      if(!porCampanha.has(item.campanhaId)){
+        porCampanha.set(item.campanhaId,{
+          id:item.campanhaId,nome:item.campanhaNome,status:statusCampanhaRankingPublico(item),
+          mesFim:item.campanhaMesFim,anoFim:item.campanhaAnoFim,
+        });
+      }
+    });
+  return [...porCampanha.values()].sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+}
 function renderRankingPublico(){
   if(STATE.mostrarLogin) return renderTelaAutenticacao();
   if(STATE.manutencaoPublica) return renderAvisoManutencaoPublica();
   const rankingsOrdenados=[...STATE.rankingsPublicos].sort((a,b)=>(b.ano*12+b.mes)-(a.ano*12+a.mes));
-  const campanhasPublicas=[...new Map(rankingsOrdenados.map(item=>[item.campanhaId,{
-    id:item.campanhaId,nome:item.campanhaNome,status:statusCampanhaRankingPublico(item),
-    mesFim:item.campanhaMesFim,anoFim:item.campanhaAnoFim,
-  }])).values()]
-    .sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
+  const campanhasPublicas=campanhasPublicasDoRanking(rankingsOrdenados);
   const selecionadoAnterior=rankingPublicoPorId(STATE.rankingPublicoSelecionadoId);
   const campanhaPadraoPublica=(campanhasPublicas.find(item=>item.status==='ativa')
     || campanhasPublicas.find(item=>item.status==='planejada')
