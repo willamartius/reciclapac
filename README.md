@@ -79,15 +79,6 @@ O Worker valida o token Firebase e o papel administrativo, guarda o token de ren
 A API do Google Drive está sujeita a cotas e políticas do Google. A tela de consentimento ou a verificação OAuth podem exigir providências adicionais de acordo com o tipo de publicação.
 
 
-### Área técnica: monitoramento do Firestore
+### Consumo do Firestore no plano Spark
 
-A seção **Configurações > Área técnica** apresenta estimativas de leituras observadas neste navegador e, quando configurada, a métrica agregada oficial do Google Cloud Monitoring. A estimativa local fica no armazenamento local do navegador, não cria documentos no Firestore e não representa a utilização dos outros dispositivos. Ela é aproximada: cache, consultas vazias, transações e listeners podem divergir da contagem faturável. O ambiente com `?emulator=1` é excluído da estimativa.
-
-Para habilitar a métrica oficial no Worker Cloudflare `reciclapac-drive-auth`:
-
-1. No Google Cloud do projeto `apac-reciclar`, habilite a API Cloud Monitoring e crie uma conta de serviço dedicada, concedendo somente a permissão de leitura de séries temporais (por exemplo, papel **Monitoring Viewer**).
-2. Gere uma chave JSON para essa conta e, na pasta `cloudflare/drive-auth`, execute `npx wrangler secret put GCP_MONITORING_SERVICE_ACCOUNT_JSON`; cole o conteúdo completo do JSON quando solicitado. Nunca inclua esse segredo no repositório ou no JavaScript do site.
-3. A consulta usa `apac-reciclar` por padrão. Se precisar explicitar outro projeto, configure a variável `GCP_MONITORING_PROJECT_ID` no Worker.
-4. Publique o Worker e teste **Configurações > Área técnica > Consultar métricas oficiais** com uma conta administradora.
-
-A rota `GET /firestore-usage` valida a assinatura do token Firebase e confere o UID contra a lista restrita `FIRESTORE_USAGE_ADMIN_UIDS`, sem consultar o Firestore a cada requisição. Configure esse secret no Worker com o UID do administrador autorizado (copiado de Firebase Console > Authentication > Users); para mais de um administrador, separe os UIDs por vírgula. Essa lista autoriza somente a consulta de métricas e não altera os papéis do app nem a autorização das rotas do Google Drive. Se o secret estiver ausente ou vazio, a rota falha de forma segura com HTTP 503. Sem a configuração, a interface continua mostrando as estimativas locais e informa que as métricas oficiais estão indisponíveis. As métricas oficiais são agregadas por projeto e podem ter atraso de alguns minutos; não identificam a função JavaScript responsável por cada leitura.
+O app foi ajustado para gastar pouca quota de leitura. A sincronização do ranking público publica a partir dos dados já carregados em memória, sem reler todas as coleções a cada salvamento, e reaproveita os documentos públicos já recebidos. O visitante do ranking público lê só o ano atual e o anterior, com meses mais antigos sob demanda pelo botão **Ver meses anteriores**. A lixeira só é lida quando o administrador abre **Itens apagados**, e a verificação de migração antiga não se repete a cada login no mesmo navegador. A seção Desenvolvedor e o monitoramento de leituras ficam desabilitados no painel.
