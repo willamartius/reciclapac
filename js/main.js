@@ -661,7 +661,7 @@ function renderConfig(){
     <div class="settings-panel" data-settings-panel="campanhas" ${abaConfiguracoesAtiva!=='campanhas'?'hidden':''}>
     <div class="section-title">Campanhas</div>
     <div class="card">
-      <p class="small-note">Cada campanha é independente: pode coexistir com outras, mesmo com períodos sobrepostos. Uma entrega ou transferência sempre pertence a uma campanha específica, escolhida no momento do registro, nunca deduzida pela data. Cada campanha tem suas próprias metas e seu próprio acúmulo de excedente.</p>
+      <p class="small-note">Cada campanha é independente: pode coexistir com outras, mesmo com períodos sobrepostos. Uma entrega ou transferência sempre pertence a uma campanha específica, escolhida no momento do registro, nunca deduzida pela data. Cada campanha tem suas próprias metas e seu próprio acúmulo de excedente. Com data de encerramento preenchida, ela aparece como encerrada no painel e no ranking público a partir do mês seguinte, e qualquer alteração nela pede confirmação.</p>
       <div class="filters" style="margin-top:12px;">
         <div><select id="filtroStatusCampanha" onchange="renderTabelaCampanhas()"><option value="">Todos os status</option><option value="ativa">Ativas</option><option value="planejada">Planejadas</option><option value="encerrada">Encerradas</option></select></div>
       </div>
@@ -816,6 +816,7 @@ function abrirFormCampanha(id){
   const dataFimValor = c && c.anoFim? `${c.anoFim}-${String(c.mesFim).padStart(2,'0')}-01` : '';
   abrirModal(`
     <div class="modal-head"><h3>${c?'Editar campanha':'Nova campanha'}</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
+    ${c?avisoCampanhaEncerradaHtml(c):''}
     <div class="field"><label>Nome da campanha</label><input type="text" id="cpNome" value="${c?escapeHtml(c.nome):''}" placeholder="Ex: Reciclar é Cuidar da Casa Comum 2027"></div>
     <div class="grid grid-2">
       <div class="field"><label>Data de início</label><input type="date" id="cpDataInicio" value="${dataInicioValor}"></div>
@@ -824,10 +825,11 @@ function abrirFormCampanha(id){
     <p class="small-note" style="margin-top:-8px;">O sistema controla as metas por mês, então só o mês e o ano da data escolhida são considerados. Deixe o encerramento em branco para uma campanha em andamento, sem data para acabar.</p>
     <div class="field"><label>Status</label>
       <select id="cpStatus">
-        <option value="planejada" ${c&&c.status==='planejada'?'selected':''}>Planejada</option>
-        <option value="ativa" ${!c||c.status==='ativa'?'selected':''}>Ativa</option>
-        <option value="encerrada" ${c&&c.status==='encerrada'?'selected':''}>Encerrada</option>
+        <option value="planejada" ${c&&statusEfetivoCampanha(c)==='planejada'?'selected':''}>Planejada</option>
+        <option value="ativa" ${!c||statusEfetivoCampanha(c)==='ativa'?'selected':''}>Ativa</option>
+        <option value="encerrada" ${c&&statusEfetivoCampanha(c)==='encerrada'?'selected':''}>Encerrada</option>
       </select>
+      <p class="small-note" style="margin-top:6px;">Com data de encerramento preenchida, a campanha aparece como encerrada sozinha a partir do mês seguinte ao encerramento, mesmo se o status estiver como ativa.</p>
     </div>
     <div class="section-title" style="margin:16px 0 8px 0;font-size:13.5px;">Materiais e metas mensais desta campanha</div>
     <p class="small-note" style="margin-top:-4px;">O nome de cada material pode ser personalizado para esta campanha. Desmarque um material do regulamento que não se aplica aqui — ele fica de fora do cálculo desta campanha, sem apagar a definição oficial. Alterar uma meta aqui vale para os próximos meses; meses já registrados mantêm a meta que estava em vigor na época.</p>
@@ -1055,12 +1057,16 @@ async function salvarCampanha(id){
     if(Object.keys(kit).length===0){ erroEl.textContent='Informe a quantidade exigida de pelo menos um material para o kit de troca.'; erroEl.style.display='block'; return; }
     trocaCartela = { ativo:true, nomeItem, cartelasPorKit, metaMensalResgates, informativoPublico, kit };
   }
+  const campanhaOriginal=id?STATE.campanhas.find(x=>x.id===id):null;
+  if(campanhaOriginal && !confirmarEdicaoCampanhaEncerrada(campanhaOriginal,'salvar as alterações desta campanha')) return;
+  const atualSalvar=mesAnoAtual();
+  const statusFinal=(anoFim!==null && anoFim*12+mesFim < atualSalvar.ano*12+atualSalvar.mes) ? 'encerrada' : status;
   const campanhasAnteriores=JSON.parse(JSON.stringify(STATE.campanhas));
   if(id){
     const c = STATE.campanhas.find(x=>x.id===id);
-    Object.assign(c, {nome, mesInicio, anoInicio, mesFim, anoFim, status, metasDefault, nomesPersonalizados, materiaisExtras, categoriasDesativadas, trocaCartela});
+    Object.assign(c, {nome, mesInicio, anoInicio, mesFim, anoFim, status:statusFinal, metasDefault, nomesPersonalizados, materiaisExtras, categoriasDesativadas, trocaCartela});
   } else {
-    STATE.campanhas.push({ id:uid(), nome, mesInicio, anoInicio, mesFim, anoFim, status, metasDefault, metasHistorico:{}, nomesPersonalizados, materiaisExtras, categoriasDesativadas, trocaCartela });
+    STATE.campanhas.push({ id:uid(), nome, mesInicio, anoInicio, mesFim, anoFim, status:statusFinal, metasDefault, metasHistorico:{}, nomesPersonalizados, materiaisExtras, categoriasDesativadas, trocaCartela });
   }
   if(!await salvarCampanhas()){
     STATE.campanhas=campanhasAnteriores;
@@ -1096,6 +1102,7 @@ function confirmarExcluirCampanha(id){
   abrirModal(`
     <div class="modal-head"><h3>Excluir campanha</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
     <p>Tem certeza que deseja excluir a campanha <b>${escapeHtml(c.nome)}</b>? Ela poderá ser restaurada em "Itens apagados" por até 30 dias.</p>
+    ${campanhaEncerrada(c)?`<p class="small-note">Esta campanha está encerrada. Confirmar abaixo também confirma a alteração nela.</p>`:''}
     <div class="modal-actions">
       <button class="btn btn-outline btn-block" onclick="fecharModal()">Cancelar</button>
       <button class="btn btn-danger btn-block" onclick="excluirCampanha('${id}')">${icon('trash',16)}Excluir</button>
@@ -1114,7 +1121,7 @@ function renderTabelaCampanhas(){
   const wrap = document.getElementById('tabelaCampanhasWrap');
   if(!wrap) return;
   const filtro = document.getElementById('filtroStatusCampanha')?.value || '';
-  const lista = campanhasOrdenadas().filter(c=> !filtro || c.status===filtro);
+  const lista = campanhasOrdenadas().filter(c=> !filtro || statusEfetivoCampanha(c)===filtro);
   if(lista.length===0){ wrap.innerHTML = `<div class="table-empty">Nenhuma campanha ${filtro?'com esse status':'cadastrada'} ainda.</div>`; return; }
   wrap.innerHTML = `
     <table><thead><tr><th>Nome</th><th>Início</th><th>Fim</th><th>Status</th><th></th></tr></thead>
@@ -1124,7 +1131,7 @@ function renderTabelaCampanhas(){
           <td style="font-weight:700;">${escapeHtml(c.nome)}</td>
           <td>${nomeMes(c.mesInicio)}/${c.anoInicio}</td>
           <td>${c.anoFim? nomeMes(c.mesFim)+'/'+c.anoFim : 'Em andamento'}</td>
-          <td>${c.status==='ativa'?'<span class="badge badge-green">Ativa</span>':c.status==='encerrada'?'<span class="badge badge-grey">Encerrada</span>':'<span class="badge badge-amber">Planejada</span>'}</td>
+          <td>${statusEfetivoCampanha(c)==='ativa'?'<span class="badge badge-green">Ativa</span>':statusEfetivoCampanha(c)==='encerrada'?'<span class="badge badge-grey">Encerrada</span>':'<span class="badge badge-amber">Planejada</span>'}</td>
           <td style="text-align:right;white-space:nowrap;">
             <button class="btn btn-ghost btn-sm" onclick="abrirFormCampanha('${c.id}')">${icon('edit',16)}</button>
             <button class="btn btn-ghost btn-sm" onclick="confirmarExcluirCampanha('${c.id}')" style="color:var(--vermelho);">${icon('trash',16)}</button>

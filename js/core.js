@@ -370,6 +370,10 @@ async function moverRegistroParaLixeira(colecao,id){
     return false;
   }
 }
+function campanhaDoItemLixeira(item){
+  if(!item || !item.registro) return null;
+  return item.colecao==='campanhas' ? item.registro : campanhaPorId(item.registro.campanhaId);
+}
 async function restaurarRegistroLixeira(id){
   if(!exigirAdmin()) return;
   const registroLixeira=STATE.lixeira.find(item=>item.id===id);
@@ -387,6 +391,7 @@ async function restaurarRegistroLixeira(id){
   }
   const colecao=registroLixeira.colecao;
   const registros=STATE[colecao];
+  if(!confirmarEdicaoCampanhaEncerrada(campanhaDoItemLixeira(registroLixeira),'restaurar este item')) return;
   if(registros.some(item=>item.id===registroLixeira.registroId)){
     alert('Já existe um registro com este identificador. O item não foi restaurado.');
     return;
@@ -446,6 +451,7 @@ async function excluirDefinitivamenteLixeira(id){
   abrirModal(`
     <div class="modal-head"><h3>Excluir definitivamente?</h3><button class="modal-close" type="button" onclick="fecharModal()">${icon('x')}</button></div>
     <p>O item <b>${escapeHtml(resumoItemLixeira(item))}</b> será apagado permanentemente. Esta ação não pode ser desfeita.</p>
+    ${campanhaEncerrada(campanhaDoItemLixeira(item))?`<p class="small-note">Este item pertence a uma campanha encerrada. Confirmar abaixo também confirma a alteração nela.</p>`:''}
     <div class="modal-actions">
       <button class="btn btn-outline btn-block" type="button" onclick="fecharModal()">Cancelar</button>
       <button class="btn btn-danger btn-block" type="button" onclick="confirmarExcluirDefinitivamenteLixeira('${escapeHtml(id)}')">${icon('trash',16)}Excluir definitivamente</button>
@@ -615,12 +621,13 @@ function salvarCampanhaSelecionadaPersistida(id){
   try { localStorage.setItem('reciclar-apac:campanhaSelecionadaId', id); } catch (e) { /* quota/privacidade do navegador */ }
 }
 function campanhaPadrao(){
+  const ativas = campanhasOrdenadas().filter(c => statusEfetivoCampanha(c) === 'ativa');
+  if(ativas.length) return ativas[ativas.length - 1];
   const nomePadrao = 'Reciclar é Cuidar da Casa Comum';
   const porNome = STATE.campanhas.find(c => c.nome === nomePadrao);
   if(porNome) return porNome;
-  const ativas = campanhasOrdenadas().filter(c => c.status === 'ativa');
-  if(ativas.length) return ativas[ativas.length - 1];
-  return campanhasOrdenadas()[0] || null;
+  const ordenadas = campanhasOrdenadas();
+  return ordenadas.length ? ordenadas[ordenadas.length - 1] : null;
 }
 function hoje(){ return new Date(); }
 function dataCivilHojeISO(d = hoje()){
@@ -671,9 +678,63 @@ function campanhasOrdenadas(){
   return [...STATE.campanhas].sort((a,b)=> (a.anoInicio*12+a.mesInicio) - (b.anoInicio*12+b.mesInicio));
 }
 function campanhaPorId(id){ return STATE.campanhas.find(c=>c.id===id) || null; }
+/* O status gravado continua sendo a escolha manual do administrador, mas uma
+   campanha cuja data de encerramento já passou é tratada como encerrada em
+   todo o app, mesmo que ninguém tenha mudado o status na mão. O mês de
+   encerramento ainda conta como vigente: uma campanha que termina em
+   dezembro só aparece encerrada a partir de janeiro. */
+function periodoFimCampanha(campanha){
+  if(!campanha) return null;
+  const mesFim=Number(campanha.mesFim), anoFim=Number(campanha.anoFim);
+  if(!Number.isInteger(mesFim) || mesFim<1 || mesFim>12
+    || !Number.isInteger(anoFim) || anoFim<2000) return null;
+  return anoFim*12+mesFim;
+}
+function statusEfetivoCampanha(campanha, referencia){
+  if(!campanha) return 'encerrada';
+  if(campanha.status==='encerrada') return 'encerrada';
+  const fim=periodoFimCampanha(campanha);
+  const atual=referencia || mesAnoAtual();
+  if(fim!==null && fim < Number(atual.ano)*12+Number(atual.mes)) return 'encerrada';
+  return ['ativa','planejada'].includes(campanha.status) ? campanha.status : 'ativa';
+}
+function resolverCampanha(campanhaOuId){
+  return campanhaOuId && typeof campanhaOuId==='object' ? campanhaOuId : campanhaPorId(campanhaOuId);
+}
+function campanhaEncerrada(campanhaOuId){
+  const campanha=resolverCampanha(campanhaOuId);
+  return !!campanha && statusEfetivoCampanha(campanha)==='encerrada';
+}
+function rotuloStatusCampanha(campanha){
+  return {ativa:'Ativa',planejada:'Planejada',encerrada:'Encerrada'}[statusEfetivoCampanha(campanha)] || 'Ativa';
+}
+function descricaoEncerramentoCampanha(campanha){
+  if(!campanhaEncerrada(campanha)) return '';
+  return periodoFimCampanha(campanha)!==null
+    ? `encerrada em ${nomeMes(Number(campanha.mesFim))}/${Number(campanha.anoFim)}`
+    : 'encerrada';
+}
+/* Porta única das edições em campanha encerrada: sem confirmação explícita,
+   nada é gravado. Aceita uma campanha, um id ou uma lista dos dois, para
+   transferências entre campanhas pedirem uma confirmação só. */
+function confirmarEdicaoCampanhaEncerrada(campanhasOuIds, acao='alterar dados'){
+  const lista=Array.isArray(campanhasOuIds) ? campanhasOuIds : [campanhasOuIds];
+  const encerradas=[...new Map(lista.map(resolverCampanha).filter(campanhaEncerrada)
+    .map(campanha=>[campanha.id,campanha])).values()];
+  if(!encerradas.length) return true;
+  const nomes=encerradas.map(campanha=>`"${campanha.nome}" (${descricaoEncerramentoCampanha(campanha)})`).join(', ');
+  const sujeito=encerradas.length===1 ? `A campanha ${nomes} está encerrada.` : `As campanhas ${nomes} estão encerradas.`;
+  return confirm(`${sujeito}\n\nDeseja realmente ${acao} mesmo assim?`);
+}
+function avisoCampanhaEncerradaHtml(campanhaOuId){
+  const campanha=resolverCampanha(campanhaOuId);
+  if(!campanhaEncerrada(campanha)) return '';
+  const escapar=valor=>String(valor??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  return `<div class="banner amber" role="status"><div><b>Campanha encerrada</b>${escapar(campanha.nome)} está ${escapar(descricaoEncerramentoCampanha(campanha))}. Os dados continuam visíveis para consulta, e qualquer alteração pede confirmação antes de ser salva.</div></div>`;
+}
 function campanhaAtiva(){
   const ordenadas = campanhasOrdenadas();
-  const ativas = ordenadas.filter(c=>c.status==='ativa');
+  const ativas = ordenadas.filter(c=>statusEfetivoCampanha(c)==='ativa');
   if(ativas.length) return ativas[ativas.length-1];
   return ordenadas.length? ordenadas[ordenadas.length-1] : null;
 }

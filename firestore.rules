@@ -371,7 +371,8 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if canUseApp()
         && request.resource.data.keys().hasOnly([
-          'campanhaId', 'campanhaNome', 'mes', 'ano', 'atualizadoEm', 'temDados',
+          'campanhaId', 'campanhaNome', 'campanhaStatus', 'campanhaMesFim', 'campanhaAnoFim',
+          'mes', 'ano', 'atualizadoEm', 'temDados',
           'participantes', 'materiais', 'solicitacoesPermitidas', 'ranking'
         ])
         && request.resource.data.keys().hasAll([
@@ -389,6 +390,18 @@ service cloud.firestore {
         && request.resource.data.temDados is bool
         && (!('participantes' in request.resource.data) || request.resource.data.participantes is list)
         && (!('materiais' in request.resource.data) || request.resource.data.materiais is list)
+        && (!('campanhaStatus' in request.resource.data)
+          || request.resource.data.campanhaStatus in ['ativa', 'planejada', 'encerrada'])
+        && (!('campanhaMesFim' in request.resource.data)
+          || request.resource.data.campanhaMesFim == null
+          || (request.resource.data.campanhaMesFim is int
+            && request.resource.data.campanhaMesFim >= 1
+            && request.resource.data.campanhaMesFim <= 12))
+        && (!('campanhaAnoFim' in request.resource.data)
+          || request.resource.data.campanhaAnoFim == null
+          || (request.resource.data.campanhaAnoFim is int
+            && request.resource.data.campanhaAnoFim >= 2000
+            && request.resource.data.campanhaAnoFim <= 9999))
         && (!('solicitacoesPermitidas' in request.resource.data) || request.resource.data.solicitacoesPermitidas is bool)
         && request.resource.data.ranking is list;
       allow delete: if isAdmin();

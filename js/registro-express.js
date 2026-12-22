@@ -355,6 +355,7 @@ async function registrarFichaExpress() {
     renderApp();
     return;
   }
+  if (!confirmarEdicaoCampanhaEncerrada(ficha.campanhaId, 'registrar esta ficha')) return;
   let entregas;
   try {
     entregas = montarEntregasDaFicha({ fichaId: ficha.id, ficha, data, quantidades, responsavelContagem, observacoes, statusValidacao });

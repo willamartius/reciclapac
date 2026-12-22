@@ -94,6 +94,7 @@ function confirmarReversaoFechamentoMensal(id){
   abrirModal(`<div class="modal-head"><h3>Confirmar reversão</h3><button class="modal-close" type="button" onclick="abrirReversaoFechamentoMensal()">${icon('x')}</button></div>
     <p>Confirma reverter a decisão de <strong>${escapeHtml(nome)}</strong>?</p>
     <p class="small-note">Isso vai ${acao}. Os saldos e rankings dos meses seguintes serão recalculados. Entregas e histórico não serão apagados.</p>
+    ${campanhaEncerrada(STATE.campanhaSelecionadaId)?`<p class="small-note">Esta campanha está encerrada. Confirmar abaixo também confirma a alteração nela.</p>`:''}
     <div class="modal-actions"><button class="btn btn-outline btn-block" type="button" onclick="abrirReversaoFechamentoMensal()">Voltar</button>
     <button class="btn btn-danger btn-block" type="button" onclick="aplicarReversaoFechamentoMensal('${escapeHtml(id)}')">Confirmar reversão</button></div>`);
 }
@@ -153,6 +154,7 @@ function confirmarFechamentoMensal(decisao){
   abrirModal(`<div class="modal-head"><h3>Confirmar fechamento</h3><button class="modal-close" type="button" onclick="abrirFechamentoMensal()">${icon('x')}</button></div>
     <p>Confirma ${acao} para <b>${fechamentoMensalSelecionados.length}</b> colaborador(es) selecionado(s)?</p>
     <p class="small-note">As entregas e o histórico não serão apagados. Esta decisão poderá ser alterada depois, e os saldos dos meses seguintes serão recalculados.</p>
+    ${campanhaEncerrada(STATE.campanhaSelecionadaId)?`<p class="small-note">Esta campanha está encerrada. Confirmar abaixo também confirma a alteração nela.</p>`:''}
     <div class="modal-actions"><button class="btn btn-outline btn-block" type="button" onclick="abrirFechamentoMensal()">Voltar</button>
     <button class="btn btn-primary btn-block" type="button" onclick="aplicarFechamentoMensal('${decisao}')">Confirmar</button></div>`);
 }

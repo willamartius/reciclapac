@@ -180,6 +180,7 @@ async function reservarFolhasEntrega(){
   if(!Number.isInteger(qtd)||qtd<1||qtd>10){ alert('Informe de 1 a 10 folhas por colaborador.'); return; }
   const campanhaId=STATE.campanhaSelecionadaId;
   if(!campanhaId){ alert('Selecione uma campanha antes de emitir as fichas.'); return; }
+  if(!confirmarEdicaoCampanhaEncerrada(campanhaId,'emitir fichas')) return;
   const total=qtd*FICHAS_POR_FOLHA;
   const usados=new Set();
   const folhas=[];
