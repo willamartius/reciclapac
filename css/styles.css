@@ -1086,3 +1086,11 @@ tbody tr:hover{background:#F7FAF7;}
   .bottomnav button.active{background:rgba(255,255,255,.14);}
   .content{padding-bottom:calc(104px + env(safe-area-inset-bottom));}
 }
+@media (min-width:921px) and (max-height:800px){
+  .sidebar{padding-top:12px;padding-bottom:12px;}
+  .brand{padding-bottom:10px;margin-bottom:8px;}
+  .nav{gap:4px;}
+  .nav-group{margin:8px 10px 3px;}
+  .nav button{min-height:34px;padding-top:5px;padding-bottom:5px;}
+  .sidebar-foot{padding-top:7px;margin-top:8px;}
+}
