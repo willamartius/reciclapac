@@ -82,6 +82,15 @@ test('public ranking reloads all source collections before publishing', async ()
       somarItensTrocados: () => 0,
     };
     function dataDentroDaCampanha() { return {ok: true}; }
+    function periodoFimCampanha(campanha) {
+      return campanha && campanha.anoFim ? campanha.anoFim * 12 + campanha.mesFim : null;
+    }
+    function statusEfetivoCampanha(campanha) {
+      const fim = periodoFimCampanha(campanha);
+      if (campanha.status === 'encerrada' || (fim !== null && fim < 2026 * 12 + 10)) return 'encerrada';
+      return campanha.status;
+    }
+    function dataCivilHojeISO() { return '2026-10-15'; }
     function serializarEstavel(valor) { return JSON.stringify(valor); }
     function renderApp() {}
     const remote = globalThis.remote;
@@ -98,5 +107,9 @@ test('public ranking reloads all source collections before publishing', async ()
   assert.equal(published.length, 1);
   assert.equal(published[0].documento.ranking[0].nome, 'Ana Remota');
   assert.equal(published[0].documento.campanhaNome, 'Campanha remota');
+  assert.equal(published[0].documento.campanhaStatus, 'ativa');
+  assert.equal(published[0].documento.campanhaMesFim, null);
+  assert.equal(published[0].documento.campanhaAnoFim, null);
+  assert.equal(published[0].documento.solicitacoesPermitidas, true);
   assert.equal(published[0].documento.ranking[0].meiaFolgaAnterior, true);
 });

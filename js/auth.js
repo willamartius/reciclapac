@@ -314,9 +314,15 @@ async function sincronizarRankingsPublicos(){
           nome:categoria.label.split(' (')[0],
           unidade:categoria.unidade,
         }));
-        const solicitacoesPermitidas=campanha.status==='ativa'
-          && dataDentroDaCampanha(campanha.id,new Date().toISOString().slice(0,10)).ok;
+        const campanhaStatus=statusEfetivoCampanha(campanha);
+        const campanhaMesFim=periodoFimCampanha(campanha)!==null?Number(campanha.mesFim):null;
+        const campanhaAnoFim=periodoFimCampanha(campanha)!==null?Number(campanha.anoFim):null;
+        const solicitacoesPermitidas=campanhaStatus==='ativa'
+          && dataDentroDaCampanha(campanha.id,dataCivilHojeISO()).ok;
         if(anterior && anterior.campanhaNome===campanha.nome
+          && anterior.campanhaStatus===campanhaStatus
+          && (anterior.campanhaMesFim??null)===campanhaMesFim
+          && (anterior.campanhaAnoFim??null)===campanhaAnoFim
           && anterior.temDados===temDados
           && serializarEstavel(anterior.participantes)===serializarEstavel(participantes)
           && serializarEstavel(anterior.materiais)===serializarEstavel(materiais)
@@ -325,6 +331,9 @@ async function sincronizarRankingsPublicos(){
         const documento={
           campanhaId:campanha.id,
           campanhaNome:campanha.nome,
+          campanhaStatus,
+          campanhaMesFim,
+          campanhaAnoFim,
           mes,
           ano,
           atualizadoEm:new Date().toISOString(),
@@ -495,7 +504,7 @@ function renderSeletorPainelPeriodo(campanhaPainel){
       <div>
         <label style="display:block;font-size:11.5px;font-weight:700;color:var(--text-muted);margin-bottom:4px;">Campanha</label>
         <select onchange="mudarCampanhaSelecionada(this.value)">
-          ${campanhas.map(c=>`<option value="${c.id}" ${c.id===campanhaSelecionadaId?'selected':''}>${escapeHtml(c.nome)}${c.status==='ativa'?' (ativa)':''}</option>`).join('')}
+          ${campanhas.map(c=>`<option value="${c.id}" ${c.id===campanhaSelecionadaId?'selected':''}>${escapeHtml(c.nome)} (${rotuloStatusCampanha(c).toLowerCase()})</option>`).join('')}
         </select>
       </div>
       <div>
@@ -971,6 +980,7 @@ async function salvarEntrega(id){
   const campanhaId = entregaOriginal?entregaOriginal.campanhaId:STATE.campanhaSelecionadaId;
   const validacao = dataDentroDaCampanha(campanhaId, data);
   if(!validacao.ok){ alert(validacao.motivo); return; }
+  if(!confirmarEdicaoCampanhaEncerrada(campanhaId, id?'salvar a edição desta entrega':'registrar uma entrega')) return;
   const payload = {data,colaboradorId,tipo,quantidade,unidade,responsavelContagem,observacoes,statusValidacao,campanhaId};
   if(id){
     const idx = STATE.entregas.findIndex(x=>x.id===id);
@@ -991,9 +1001,11 @@ async function salvarEntrega(id){
 }
 function confirmarExcluirEntrega(id){
   if(!exigirAdmin()) return;
+  const entrega=STATE.entregas.find(x=>x.id===id);
   abrirModal(`
     <div class="modal-head"><h3>Excluir entrega</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
     <p>Tem certeza que deseja excluir este registro de entrega? Ele poderá ser restaurado em "Itens apagados" por até 30 dias.</p>
+    ${entrega&&campanhaEncerrada(entrega.campanhaId)?`<p class="small-note">Esta entrega pertence a uma campanha encerrada. Confirmar abaixo também confirma a alteração nela.</p>`:''}
     <div class="modal-actions">
       <button class="btn btn-outline btn-block" onclick="fecharModal()">Cancelar</button>
       <button class="btn btn-danger btn-block" onclick="excluirEntrega('${id}')">${icon('trash',16)}Excluir</button>

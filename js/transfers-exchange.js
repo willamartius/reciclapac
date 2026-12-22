@@ -17,7 +17,7 @@ function abrirFormTransferencia(){
     </div>
     <div class="small-note" id="saldoOrigemInfo" style="margin:-6px 0 14px 0;">—</div>
     <div class="section-title" style="margin:0 0 8px 0;font-size:13.5px;">Para (destino)</div>
-    <div class="field"><label>Campanha de destino</label><select id="tCampanhaDestino" onchange="atualizarCategoriasDestinoTransferencia()">${STATE.campanhas.slice().sort((a,b)=>(a.id===campanha?.id?-1:0)-(b.id===campanha?.id?-1:0)).map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}${c.id===campanha?.id?' (atual)':''}</option>`).join('')}</select></div>
+    <div class="field"><label>Campanha de destino</label><select id="tCampanhaDestino" onchange="atualizarCategoriasDestinoTransferencia()">${STATE.campanhas.slice().sort((a,b)=>(a.id===campanha?.id?-1:0)-(b.id===campanha?.id?-1:0)).map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}${c.id===campanha?.id?' (atual)':''} (${rotuloStatusCampanha(c).toLowerCase()})</option>`).join('')}</select></div>
     <div class="grid grid-2">
       <div class="field"><label>Colaborador</label><select id="tColabDestino">${opcoesColab}</select></div>
       <div class="field"><label>Categoria</label><select id="tCategoriaDestino">${opcoesCategoria}</select></div>
@@ -85,6 +85,9 @@ async function salvarTransferencia(){
   }
   const mes = +data.slice(5,7), ano = +data.slice(0,4);
   const campanhaId = STATE.campanhaSelecionadaId;
+  if(!confirmarEdicaoCampanhaEncerrada(
+    entreCampanhas?[campanhaId,campanhaDestinoId]:[campanhaId],
+    'registrar esta transferência')) return;
   const saldoAtual = saldoDisponivelAntes(campanhaId, colaboradorOrigemId, categoriaOrigem, mes, ano);
   if(quantidade > saldoAtual){
     erroEl.textContent = `Quantidade maior que o saldo disponível na origem (${saldoAtual.toFixed(0)} unidades equivalentes até este mês).`; erroEl.style.display='block'; return;
@@ -300,6 +303,8 @@ async function decidirSolicitacaoTroca(id,decisao){
   if(STATE.solicitacaoTrocaBusyId) return;
   const pedido=STATE.solicitacoesTrocaPublicas.find(item=>item.id===id);
   if(!pedido) return;
+  if(!confirmarEdicaoCampanhaEncerrada(pedido.campanhaId,
+    decisao==='aprovada'?'aprovar esta solicitação de troca':'rejeitar esta solicitação de troca')) return;
   STATE.solicitacaoTrocaBusyId=id;
   STATE.solicitacoesTrocaError='';
   atualizarModalNotificacoesTroca();
@@ -320,12 +325,18 @@ async function decidirSolicitacaoTroca(id,decisao){
       const destino=STATE.colaboradores.find(colaborador=>colaborador.id===pedido.colaboradorDestinoId);
       const materialOrigem=campanha&&categoriasDaCampanha(campanha).find(categoria=>categoria.key===pedido.categoriaOrigem);
       const materialDestino=campanha&&categoriasDaCampanha(campanha).find(categoria=>categoria.key===pedido.categoriaDestino);
-      if(!campanha || campanha.status!=='ativa' || !origem || origem.status==='desligado'
+      if(!campanha || statusEfetivoCampanha(campanha)==='planejada' || !origem || origem.status==='desligado'
         || !destino || destino.status==='desligado' || origem.id===destino.id
         || !materialOrigem || !materialDestino || materialOrigem.key===materialDestino.key){
         throw new Error('A campanha, os colaboradores ou os materiais já não estão disponíveis. Rejeite a solicitação ou revise os cadastros.');
       }
-      const data=new Date().toISOString().slice(0,10);
+      // Campanha encerrada só aprova com a confirmação acima, e a transferência
+      // entra no último mês dela, nunca numa data fora do período.
+      const hojeISO=dataCivilHojeISO();
+      const fimCampanha=periodoFimCampanha(campanha);
+      const data=fimCampanha!==null && fimCampanha < Number(hojeISO.slice(0,4))*12+Number(hojeISO.slice(5,7))
+        ? `${campanha.anoFim}-${String(campanha.mesFim).padStart(2,'0')}-${String(new Date(Number(campanha.anoFim),Number(campanha.mesFim),0).getDate()).padStart(2,'0')}`
+        : hojeISO;
       const validacaoData=dataDentroDaCampanha(campanha.id,data);
       if(!validacaoData.ok) throw new Error(validacaoData.motivo);
       if(!Number.isSafeInteger(pedido.quantidadeOrigem) || pedido.quantidadeOrigem<=0
@@ -417,9 +428,13 @@ async function decidirSolicitacaoTroca(id,decisao){
 window.decidirSolicitacaoTroca=decidirSolicitacaoTroca;
 function confirmarExcluirTransferencia(id){
   if(!exigirAdmin()) return;
+  const alvo=STATE.transferencias.find(t=>t.id===id);
+  const vinculadas=alvo&&alvo.vinculoId?STATE.transferencias.filter(t=>t.vinculoId===alvo.vinculoId):[alvo].filter(Boolean);
+  const emCampanhaEncerrada=vinculadas.some(t=>campanhaEncerrada(t.campanhaId));
   abrirModal(`
     <div class="modal-head"><h3>Excluir transferência</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
     <p>Tem certeza que deseja excluir esta transferência? O material volta a contar para o colaborador e categoria de origem. A transferência poderá ser restaurada por até 30 dias.</p>
+    ${emCampanhaEncerrada?`<p class="small-note">Esta transferência pertence a uma campanha encerrada. Confirmar abaixo também confirma a alteração nela.</p>`:''}
     <div class="modal-actions">
       <button class="btn btn-outline btn-block" onclick="fecharModal()">Cancelar</button>
       <button class="btn btn-danger btn-block" onclick="excluirTransferencia('${id}')">${icon('trash',16)}Excluir</button>
@@ -545,6 +560,7 @@ async function salvarTroca(){
   if(!data || !quantidadeKits || quantidadeKits<=0){ erroEl.textContent='Informe uma data e uma quantidade de kits maior que zero.'; erroEl.style.display='block'; return; }
   const validacaoData = dataDentroDaCampanha(campanhaId, data);
   if(!validacaoData.ok){ erroEl.textContent = validacaoData.motivo; erroEl.style.display='block'; return; }
+  if(!confirmarEdicaoCampanhaEncerrada(campanhaId,'registrar este resgate')) return;
   const competencia = competenciaSaldoTroca(data).chave;
   const totais = totaisAcumuladosColaborador(campanhaId, colaboradorId, data);
   const kitsMax = kitsDisponiveis(campanha, totais);
@@ -573,9 +589,11 @@ async function salvarTroca(){
 window.abrirFormTrocaCartela=abrirFormTrocaCartela; window.salvarTroca=salvarTroca;
 function confirmarExcluirTroca(id){
   if(!exigirAdmin()) return;
+  const resgate=STATE.trocas.find(t=>t.id===id);
   abrirModal(`
     <div class="modal-head"><h3>Excluir resgate</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
     <p>Tem certeza que deseja excluir este registro de resgate? O material consumido volta a contar no saldo do colaborador. O resgate poderá ser restaurado por até 30 dias.</p>
+    ${resgate&&campanhaEncerrada(resgate.campanhaId)?`<p class="small-note">Este resgate pertence a uma campanha encerrada. Confirmar abaixo também confirma a alteração nela.</p>`:''}
     <div class="modal-actions">
       <button class="btn btn-outline btn-block" onclick="fecharModal()">Cancelar</button>
       <button class="btn btn-danger btn-block" onclick="excluirTroca('${id}')">${icon('trash',16)}Excluir</button>

@@ -865,3 +865,29 @@ test('fechamentos mensais: somente admin cria e altera decisões válidas e o op
   }));
 
 });
+
+test('ranking público: status e encerramento da campanha são aceitos e validados', async () => {
+  const operador = testEnv.authenticatedContext('operador-1');
+  const anonimo = testEnv.unauthenticatedContext();
+  const documento = {
+    campanhaId: 'campanha-1',
+    campanhaNome: 'Campanha 2026',
+    campanhaStatus: 'encerrada',
+    campanhaMesFim: 12,
+    campanhaAnoFim: 2026,
+    mes: 12,
+    ano: 2026,
+    atualizadoEm: '2027-01-05T12:00:00.000Z',
+    temDados: true,
+    participantes: [],
+    materiais: [],
+    solicitacoesPermitidas: false,
+    ranking: [],
+  };
+  const ref = doc(firestore(operador), 'reciclar-apac-public-ranking', 'campanha-1_2026-12');
+  await assertSucceeds(setDoc(ref, documento));
+  await assertSucceeds(getDoc(doc(firestore(anonimo), 'reciclar-apac-public-ranking', 'campanha-1_2026-12')));
+  await assertFails(setDoc(ref, { ...documento, campanhaStatus: 'arquivada' }));
+  await assertFails(setDoc(ref, { ...documento, campanhaMesFim: 13 }));
+  await assertFails(setDoc(doc(firestore(anonimo), 'reciclar-apac-public-ranking', 'campanha-1_2026-12'), documento));
+});

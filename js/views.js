@@ -62,6 +62,7 @@ function conteudoNotificacoesTroca(){
       const origem=STATE.colaboradores.find(colaborador=>colaborador.id===pedido.colaboradorOrigemId);
       const destino=STATE.colaboradores.find(colaborador=>colaborador.id===pedido.colaboradorDestinoId);
       const campanha=campanhaPorId(pedido.campanhaId);
+      const seloEncerrada=campanhaEncerrada(campanha)?' <span class="badge badge-grey">Campanha encerrada</span>':'';
       const materialOrigem=campanha&&categoriasDaCampanha(campanha).find(categoria=>categoria.key===pedido.categoriaOrigem);
       const materialDestino=campanha&&categoriasDaCampanha(campanha).find(categoria=>categoria.key===pedido.categoriaDestino);
       const nomeOrigem=origem?origem.nome:`${pedido.colaboradorOrigemNome} (não cadastrado)`;
@@ -71,7 +72,7 @@ function conteudoNotificacoesTroca(){
       const ocupado=STATE.solicitacaoTrocaBusyId===pedido.id;
       return `<article class="swap-request-card">
         <p><b>${escapeHtml(nomeOrigem)}</b> oferece <b>${pedido.quantidadeOrigem.toLocaleString('pt-BR')} ${escapeHtml(nomeMaterialOrigem)}</b> para <b>${escapeHtml(nomeDestino)}</b> em troca de <b>${pedido.quantidadeDestino.toLocaleString('pt-BR')} ${escapeHtml(nomeMaterialDestino)}</b>.</p>
-        <p class="small-note">${escapeHtml(pedido.campanhaNome)} · Pedido enviado ${escapeHtml(data)}</p>
+        <p class="small-note">${escapeHtml(pedido.campanhaNome)}${seloEncerrada} · Pedido enviado ${escapeHtml(data)}</p>
         <p class="small-note">Os nomes foram selecionados sem autenticação. Confirme a troca com os colaboradores antes de aprovar.</p>
         <div class="swap-request-actions">
           <button class="btn btn-primary btn-block" type="button" onclick="decidirSolicitacaoTroca('${escapeHtml(pedido.id)}','aprovada')" ${ocupado?'disabled':''}>${icon('check',16)}Aceitar</button>
@@ -312,18 +313,37 @@ function renderAvisoManutencaoPublica(){
     </section>
   </main></div>`;
 }
+/* Status da campanha no ranking público, a partir do documento mais recente
+   dela. Documentos publicados antes deste campo existir são reconhecidos
+   como encerrados quando o período mais recente já ficou para trás. */
+function statusCampanhaRankingPublico(item){
+  if(!item) return 'encerrada';
+  const campanha={status:item.campanhaStatus,mesFim:item.campanhaMesFim,anoFim:item.campanhaAnoFim};
+  if(['ativa','planejada','encerrada'].includes(item.campanhaStatus)){
+    return statusEfetivoCampanha(campanha);
+  }
+  const atual=mesAnoAtual();
+  return (Number(item.ano)*12+Number(item.mes) < atual.ano*12+atual.mes) ? 'encerrada' : 'ativa';
+}
 function renderRankingPublico(){
   if(STATE.mostrarLogin) return renderTelaAutenticacao();
   if(STATE.manutencaoPublica) return renderAvisoManutencaoPublica();
   const rankingsOrdenados=[...STATE.rankingsPublicos].sort((a,b)=>(b.ano*12+b.mes)-(a.ano*12+a.mes));
-  const campanhasPublicas=[...new Map(rankingsOrdenados.map(item=>[item.campanhaId,{id:item.campanhaId,nome:item.campanhaNome}])).values()]
+  const campanhasPublicas=[...new Map(rankingsOrdenados.map(item=>[item.campanhaId,{
+    id:item.campanhaId,nome:item.campanhaNome,status:statusCampanhaRankingPublico(item),
+    mesFim:item.campanhaMesFim,anoFim:item.campanhaAnoFim,
+  }])).values()]
     .sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));
   const selecionadoAnterior=rankingPublicoPorId(STATE.rankingPublicoSelecionadoId);
+  const campanhaPadraoPublica=(campanhasPublicas.find(item=>item.status==='ativa')
+    || campanhasPublicas.find(item=>item.status==='planejada')
+    || campanhasPublicas[0]||{}).id||'';
   const campanhaId=campanhasPublicas.some(item=>item.id===STATE.rankingPublicoCampanhaId)
     ? STATE.rankingPublicoCampanhaId
     : (selecionadoAnterior&&campanhasPublicas.some(item=>item.id===selecionadoAnterior.campanhaId)
       ? selecionadoAnterior.campanhaId
-      : (campanhasPublicas[0]||{}).id||'');
+      : campanhaPadraoPublica);
+  const campanhaPublicaSelecionada=campanhasPublicas.find(item=>item.id===campanhaId)||null;
   STATE.rankingPublicoCampanhaId=campanhaId;
   const periodosPublicos=rankingsOrdenados.filter(item=>item.campanhaId===campanhaId);
   const ranking=periodosPublicos.find(item=>item.id===STATE.rankingPublicoSelecionadoId)
@@ -331,7 +351,7 @@ function renderRankingPublico(){
     || null;
   if(ranking) STATE.rankingPublicoSelecionadoId=ranking.id;
   const opcoesCampanha=campanhasPublicas
-    .map(item=>`<option value="${escapeHtml(item.id)}" ${item.id===campanhaId?'selected':''}>${escapeHtml(item.nome)}</option>`)
+    .map(item=>`<option value="${escapeHtml(item.id)}" ${item.id===campanhaId?'selected':''}>${escapeHtml(item.nome)} (${{ativa:'ativa',planejada:'planejada',encerrada:'encerrada'}[item.status]||'ativa'})</option>`)
     .join('');
   const opcoesPeriodo=periodosPublicos
     .map(item=>`<option value="${escapeHtml(item.id)}" ${ranking&&item.id===ranking.id?'selected':''}>${escapeHtml(formatarMesRankingPublico(item.mes,item.ano))}</option>`)
@@ -353,7 +373,8 @@ function renderRankingPublico(){
           <div class="field"><label for="seletorCampanhaPublica">Campanha</label><select id="seletorCampanhaPublica" onchange="selecionarCampanhaRankingPublico(this.value)">${opcoesCampanha}</select></div>
           <div class="field"><label for="seletorPeriodoPublico">Mês e ano</label><select id="seletorPeriodoPublico" onchange="selecionarRankingPublico(this.value)">${opcoesPeriodo}</select></div>
         </div>
-        <h2 style="font-size:18px;color:var(--verde-900);">${escapeHtml(formatarMesRankingPublico(ranking.mes,ranking.ano))}</h2>
+        <h2 style="font-size:18px;color:var(--verde-900);display:flex;align-items:center;gap:8px;flex-wrap:wrap;">${escapeHtml(formatarMesRankingPublico(ranking.mes,ranking.ano))}${campanhaPublicaSelecionada&&campanhaPublicaSelecionada.status==='encerrada'?'<span class="badge badge-grey">Campanha encerrada</span>':campanhaPublicaSelecionada&&campanhaPublicaSelecionada.status==='planejada'?'<span class="badge badge-amber">Campanha planejada</span>':''}</h2>
+        ${campanhaPublicaSelecionada&&campanhaPublicaSelecionada.status==='encerrada'?`<p class="small-note" style="margin:-6px 0 12px;">Esta campanha já foi encerrada${campanhaPublicaSelecionada.anoFim?` em ${escapeHtml(formatarMesRankingPublico(campanhaPublicaSelecionada.mesFim,campanhaPublicaSelecionada.anoFim))}`:''}. O ranking abaixo é o histórico dela e não recebe novas movimentações.</p>`:''}
         ${ranking.ranking.length?`<div class="table-wrap public-ranking-table"><table><thead><tr><th>Posição</th><th>Colaborador</th><th>${ranking.ranking.some(item=>item.kit)?'Cartelas':'Pontuação'}</th>${mostraDetalhes?'<th>Detalhes</th>':''}</tr></thead>
           <tbody>${ranking.ranking.map((item,index)=>{
             const detalhesDisponiveis=!!(item.detalhes&&item.detalhes.length);
@@ -409,7 +430,9 @@ function campanhasComSolicitacaoPublica(){
       if(!maisRecentes.has(ranking.campanhaId)) maisRecentes.set(ranking.campanhaId,ranking);
     });
   return [...maisRecentes.values()]
-    .filter(ranking=>ranking.solicitacoesPermitidas && ranking.participantes.length>1 && ranking.materiais.length>1);
+    .filter(ranking=>ranking.solicitacoesPermitidas
+      && statusCampanhaRankingPublico(ranking)==='ativa'
+      && ranking.participantes.length>1 && ranking.materiais.length>1);
 }
 function rankingCampanhaParaSolicitacao(campanhaId){
   return campanhasComSolicitacaoPublica().find(ranking=>ranking.campanhaId===campanhaId)||null;
@@ -969,7 +992,7 @@ function renderSeletorCampanhaTopo(){
     <div class="topbar-campaign-selector" style="display:flex;align-items:center;gap:6px;">
       <span class="small-note topbar-campaign-label" style="white-space:nowrap;">Campanha:</span>
       <select onchange="mudarCampanhaSelecionada(this.value)" style="min-width:170px;">
-        ${campanhas.map(c=>`<option value="${c.id}" ${c.id===atualId?'selected':''}>${escapeHtml(c.nome)}${c.status==='ativa'?' (ativa)':c.status==='encerrada'?' (encerrada)':' (planejada)'}</option>`).join('')}
+        ${campanhas.map(c=>`<option value="${c.id}" ${c.id===atualId?'selected':''}>${escapeHtml(c.nome)} (${rotuloStatusCampanha(c).toLowerCase()})</option>`).join('')}
       </select>
     </div>
   `;
@@ -1059,7 +1082,9 @@ function renderApp(){
     dashboard: renderDashboard, colaboradores: renderColaboradores, entregas: renderEntregas,
     ranking: renderRanking, historico: renderHistorico, relatorios: renderRelatorios, lixeira: renderLixeira, config: renderConfig, 'registro-express': renderRegistroExpress,
   };
-  content.innerHTML = renderers[STATE.view] ? renderers[STATE.view]() : '';
+  const avisoEncerrada=['dashboard','entregas','ranking','historico','relatorios','registro-express'].includes(STATE.view)
+    ? avisoCampanhaEncerradaHtml(STATE.campanhaSelecionadaId) : '';
+  content.innerHTML = avisoEncerrada + (renderers[STATE.view] ? renderers[STATE.view]() : '');
   if(STATE.view==='config' && STATE.isAdmin) selecionarAbaConfiguracoes('perfil');
   aprimorarSeletoresNativos(content);
   if(STATE.view==='colaboradores') renderTabelaColaboradores();
