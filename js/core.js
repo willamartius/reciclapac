@@ -682,10 +682,14 @@ function dataCivilHojeISO(d = hoje()){
 function mesAnoAtual(){ const d=hoje(); return {mes:d.getMonth()+1, ano:d.getFullYear()}; }
 function chaveMA(mes,ano){ return ano+'-'+String(mes).padStart(2,'0'); }
 function nomeMes(mes){ return MESES_PT[mes-1]; }
+function nomeAutorRegistro(registro){
+  if(!registro) return '';
+  return (registro.registradoPorNome||'').trim() || (registro.registradoPorEmail||'').trim();
+}
 function autorRegistroHtml(registro){
   if(!registro) return '';
-  const nome=(registro.registradoPorNome||'').trim() || (registro.registradoPorEmail||'').trim();
-  if(!nome) return '';
+  const nome=nomeAutorRegistro(registro);
+  if(!nome) return '<div class="autor-registro autor-registro-vazio">autor não registrado</div>';
   const titulo=registro.registradoPorEmail && registro.registradoPorEmail!==nome ? ` title="${escapeHtml(registro.registradoPorEmail)}"` : '';
   return `<div class="autor-registro"${titulo}>por ${escapeHtml(nome)}</div>`;
 }

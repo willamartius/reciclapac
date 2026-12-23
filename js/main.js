@@ -236,11 +236,11 @@ function exportarCsvEntregas(mes,ano,colaboradorId=''){
   const campanhaId = STATE.campanhaSelecionadaId;
   const chave = chaveMA(mes,ano);
   const lista = STATE.entregas.filter(e=>e.campanhaId===campanhaId && e.data && e.data.slice(0,7)===chave && (!colaboradorId || e.colaboradorId===colaboradorId));
-  let csv = 'Data,Colaborador,Setor,Material,Quantidade,Unidade,Status,ResponsavelContagem,Observacoes\n';
+  let csv = 'Data,Colaborador,Setor,Material,Quantidade,Unidade,Status,ResponsavelContagem,Observacoes,RegistradoPor,EmailRegistradoPor\n';
   lista.forEach(e=>{
     const c = STATE.colaboradores.find(x=>x.id===e.colaboradorId);
     const cat = resolverCategoria(campanhaId, e.tipo);
-    const linha = [e.data, c?c.nome:'', c?c.setor:'', cat?cat.label:'Outros', e.quantidade, e.unidade, e.statusValidacao, e.responsavelContagem||'', (e.observacoes||'').replace(/,/g,';')];
+    const linha = [e.data, c?c.nome:'', c?c.setor:'', cat?cat.label:'Outros', e.quantidade, e.unidade, e.statusValidacao, e.responsavelContagem||'', (e.observacoes||'').replace(/,/g,';'), nomeAutorRegistro(e), e.registradoPorEmail||''];
     csv += linha.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')+'\n';
   });
   baixarArquivo(csv, `entregas-${nomeMes(mes)}-${ano}.csv`, 'text/csv;charset=utf-8;');
@@ -284,7 +284,21 @@ function renderRelatorios(){
       ${cfgTroca? `
       ${cardRelatorio(`Resgates de ${escapeHtml(cfgTroca.nomeItem)}`,'Histórico de resgates, colaborador e quantidade de kits.',`exportarCsvTrocas()`,'Exportar resgates')}` : ''}
     </div>
+    <div class="section-title">Últimos registros do período</div>
+    <div class="card" style="padding:0;"><div class="table-wrap">${ultimosRegistrosRelatorioHtml(mes,ano)}</div></div>
   `;
+}
+function ultimosRegistrosRelatorioHtml(mes,ano){
+  const campanhaId=STATE.campanhaSelecionadaId;
+  const chave=chaveMA(mes,ano);
+  const nomeColab=id=>{const c=STATE.colaboradores.find(x=>x.id===id);return c?c.nome:'(removido)';};
+  const itens=[
+    ...STATE.entregas.filter(e=>e.campanhaId===campanhaId&&e.data&&e.data.slice(0,7)===chave).map(e=>({registro:e,tipo:'Entrega',detalhe:`${nomeColab(e.colaboradorId)} · ${e.quantidade} ${e.tipo}`})),
+    ...transferenciasDoMes(campanhaId,mes,ano).map(t=>({registro:t,tipo:'Transferência',detalhe:`${nomeColab(t.colaboradorOrigemId||t.colaboradorOrigemNomeId)} para ${nomeColab(t.colaboradorDestinoId||t.colaboradorDestinoNomeId)} · ${t.quantidade}`})),
+    ...trocasDoMes(campanhaId,mes,ano).map(t=>({registro:t,tipo:'Resgate',detalhe:`${nomeColab(t.colaboradorId)} · ${t.quantidadeKits||0} kit(s)`})),
+  ].sort((a,b)=>(Number(b.registro.criadoEm)||Date.parse(b.registro.data||''))-(Number(a.registro.criadoEm)||Date.parse(a.registro.data||''))).slice(0,15);
+  if(!itens.length) return '<div class="table-empty">Nenhum registro neste período.</div>';
+  return `<table><thead><tr><th>Data</th><th>Tipo</th><th>Detalhe</th><th>Registrado por</th></tr></thead><tbody>${itens.map(item=>`<tr><td>${formatarData(item.registro.data)}</td><td><span class="badge badge-grey">${item.tipo}</span></td><td>${escapeHtml(item.detalhe)}</td><td>${escapeHtml(nomeAutorRegistro(item.registro)||'autor não registrado')}</td></tr>`).join('')}</tbody></table>`;
 }
 function exportarCsvResumoMateriais(mes,ano){
   if(!exigirAdmin()) return;
@@ -349,10 +363,10 @@ function exportarCsvColaboradores(){
 function exportarCsvTransferencias(mes,ano){
   if(!exigirAdmin()) return;
   const lista = transferenciasDoMes(STATE.campanhaSelecionadaId, mes,ano);
-  let csv = 'Data,ColaboradorOrigem,CategoriaOrigem,ColaboradorDestino,CategoriaDestino,Quantidade,Motivo\n';
+  let csv = 'Data,ColaboradorOrigem,CategoriaOrigem,ColaboradorDestino,CategoriaDestino,Quantidade,Motivo,RegistradoPor,EmailRegistradoPor\n';
   lista.forEach(t=>{
     const {origem,destino,catOrigem:catO,catDestino:catD}=partesTransferencia(t);
-    csv += [t.data, origem?origem.nome:'', catO?catO.label:'', destino?destino.nome:'', catD?catD.label:'', t.quantidade, (t.motivo||'').replace(/,/g,';')]
+    csv += [t.data, origem?origem.nome:'', catO?catO.label:'', destino?destino.nome:'', catD?catD.label:'', t.quantidade, (t.motivo||'').replace(/,/g,';'), nomeAutorRegistro(t), t.registradoPorEmail||'']
       .map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')+'\n';
   });
   baixarArquivo(csv, `transferencias-${nomeMes(mes)}-${ano}.csv`, 'text/csv;charset=utf-8;');
@@ -361,10 +375,10 @@ function exportarCsvTrocas(){
   if(!exigirAdmin()) return;
   const campanhaId = STATE.campanhaSelecionadaId;
   const lista = STATE.trocas.filter(t=>t.campanhaId===campanhaId);
-  let csv = 'Data,Colaborador,QuantidadeKits,ItemEmitido,QuantidadeEmitida\n';
+  let csv = 'Data,Colaborador,QuantidadeKits,ItemEmitido,QuantidadeEmitida,RegistradoPor,EmailRegistradoPor\n';
   lista.forEach(t=>{
     const c = STATE.colaboradores.find(x=>x.id===t.colaboradorId);
-    csv += [t.data, c?c.nome:'', t.quantidadeKits, t.nomeItem||'', t.cartelasEmitidas]
+    csv += [t.data, c?c.nome:'', t.quantidadeKits, t.nomeItem||'', t.cartelasEmitidas, nomeAutorRegistro(t), t.registradoPorEmail||'']
       .map(v=>`"${String(v).replace(/"/g,'""')}"`).join(',')+'\n';
   });
   baixarArquivo(csv, `trocas.csv`, 'text/csv;charset=utf-8;');
