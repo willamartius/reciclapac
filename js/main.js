@@ -11,9 +11,9 @@ function gerarCardRanking(mes,ano,formato='top3'){
     ? resultados.filter(r=>r.metaAtingida).slice(0,10)
     : resultados.filter(r=> r.pontuacao>0 || r.totalMateriais>0).slice(0,3);
   const top3 = listaCard;
-  const W=900,H=formato==='meta'?Math.max(900,760+listaCard.length*118):1125;
-  const canvas = document.createElement('canvas'); canvas.width=W; canvas.height=H;
-  const ctx = canvas.getContext('2d'); ctx.scale(W/1080,H/(formato==='meta'?H*1080/W:1350));
+  const W=1080,H=formato==='meta'?Math.max(1080,980+listaCard.length*150):1350;
+  const canvas = document.createElement('canvas'); canvas.width=900; canvas.height=Math.round(H*900/1080);
+  const ctx = canvas.getContext('2d'); ctx.scale(900/1080,900/1080);
   const grad = ctx.createLinearGradient(0,0,0,H);
   grad.addColorStop(0,'#1B4D31'); grad.addColorStop(0.55,'#123524'); grad.addColorStop(1,'#0B2015');
   ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
@@ -61,7 +61,7 @@ function gerarCardRanking(mes,ano,formato='top3'){
       <button type="button" class="${formato==='top3'?'ativo':''}" onclick="gerarCardRanking(${mes},${ano},'top3')">Top 3</button>
       <button type="button" class="${formato==='meta'?'ativo':''}" onclick="gerarCardRanking(${mes},${ano},'meta')">Bateram a meta</button>
     </div>
-    <img src="${url}" alt="Card do ranking" style="width:100%;border-radius:14px;border:1px solid var(--border);">
+    <img src="${url}" alt="Card do ranking" style="width:100%;max-height:62dvh;object-fit:contain;border-radius:14px;border:1px solid var(--border);background:#0B2015;">
     <div class="modal-actions">
       <button class="btn btn-outline btn-block" onclick="copiarCardRanking()">Copiar imagem</button>
       <a class="btn btn-primary btn-block" href="${url}" download="${fname}" style="text-decoration:none;">Baixar imagem</a>
