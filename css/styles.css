@@ -1206,3 +1206,27 @@ th,td{padding:8px 10px;}
 .share-toggle button{flex:1;min-height:38px;border:0;border-radius:9px;background:transparent;font-weight:700;font-size:13px;color:var(--text-muted);cursor:pointer;}
 .share-toggle button.ativo{background:#fff;color:var(--verde-800);box-shadow:0 2px 8px rgba(23,59,39,.1);}
 .share-preview{border:0;border-radius:16px 16px 16px 4px;background:#E7F6EC;padding:14px;font-size:13px;line-height:1.55;resize:vertical;}
+
+/* Seletores compactos e calendário próprio do histórico. */
+.app-select-trigger{min-height:36px;padding:7px 11px;font-size:13px;border-radius:10px;}
+.topbar .app-select-trigger{min-height:38px;padding:8px 12px;}
+.app-select-option{min-height:40px;padding:8px 13px;font-size:13px;}
+.filters select,.toolbar select{min-height:36px;padding:6px 9px;font-size:13px;}
+.filters{gap:8px;}
+.filters > div{min-width:120px;flex:1 1 120px;}
+.hist-dia-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.hist-dia-nav{display:inline-flex;align-items:center;gap:4px;padding:3px;border:1px solid var(--border);border-radius:12px;background:#fff;}
+.hist-dia-seta{display:grid;place-items:center;width:32px;height:32px;border:0;border-radius:9px;background:transparent;font-size:19px;line-height:1;color:var(--verde-800);cursor:pointer;}
+.hist-dia-seta:hover:not(:disabled){background:var(--verde-100);}
+.hist-dia-seta:disabled{opacity:.3;cursor:default;}
+.hist-dia-atual{min-height:32px;padding:5px 12px;border:0;border-radius:9px;background:var(--verde-100);font-weight:800;font-size:13px;color:var(--verde-900);cursor:pointer;white-space:nowrap;}
+.cal-cabecalho{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.cal-cabecalho b{font-size:15px;text-transform:capitalize;}
+.cal-semana,.cal-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+.cal-semana span{text-align:center;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--text-muted);padding:4px 0;}
+.cal-dia{aspect-ratio:1;border:0;border-radius:12px;background:transparent;font-size:13.5px;font-weight:600;color:var(--text);cursor:pointer;}
+.cal-dia:hover:not(:disabled){background:var(--verde-100);}
+.cal-dia:disabled{opacity:.25;cursor:default;}
+.cal-fora{color:var(--text-muted);opacity:.55;}
+.cal-hoje{box-shadow:inset 0 0 0 1.5px var(--verde-500);}
+.cal-selecionado{background:var(--verde-700) !important;color:#fff;}

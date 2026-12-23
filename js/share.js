@@ -32,17 +32,32 @@ function montarMensagemCompleta(mes,ano){
   msg += `\n🌱 Cuidar da casa comum é responsabilidade de todos!\n\nAcompanhe o ranking: ${linkPaginaPublicaRanking()}`;
   return msg;
 }
+function montarMensagemMeta(mes,ano){
+  const resultados = calcularResultadosMes(STATE.campanhaSelecionadaId, mes,ano);
+  const bateram = resultados.filter(r=>r.metaAtingida);
+  const campanha=campanhaPorId(STATE.campanhaSelecionadaId);
+  let msg = `♻️ *BATERAM A META*\n${campanha?campanha.nome:'Reciclar é Cuidar da Casa Comum'} · APAC de Imperatriz\n${nomeMes(mes)} de ${ano}\n`;
+  if(bateram.length){
+    msg+='\n';
+    bateram.forEach(r=>{ msg += `🏅 *${r.colaborador.nome}* — ${r.pontuacao.toFixed(0)} pontos (${r.mediaReal.toFixed(0)}% da meta)\n`; });
+  } else {
+    msg+='\nNinguém bateu a meta neste mês ainda.\n';
+  }
+  msg += `\n📊 ${bateram.length} de ${resultados.length} colaboradores atingiram a meta.\n\n🌱 Parabéns a todos que contribuíram!\n\nAcompanhe o ranking: ${linkPaginaPublicaRanking()}`;
+  return msg;
+}
 function abrirCompartilhamentoRanking(mes,ano){
   if(!exigirAdmin()) return;
   abrirPreviaCompartilhamento('top3',mes,ano);
 }
 function abrirPreviaCompartilhamento(formato,mes,ano){
-  const texto=formato==='completo' ? montarMensagemCompleta(mes,ano) : montarMensagemTop3(mes,ano);
+  const texto=formato==='completo' ? montarMensagemCompleta(mes,ano) : formato==='meta' ? montarMensagemMeta(mes,ano) : montarMensagemTop3(mes,ano);
   abrirModal(`
     <div class="modal-head"><h3>Compartilhar ranking</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
     <div class="share-toggle" role="tablist" aria-label="Formato do compartilhamento">
       <button type="button" class="${formato==='top3'?'ativo':''}" onclick="abrirPreviaCompartilhamento('top3',${mes},${ano})">Resumo · Top 3</button>
-      <button type="button" class="${formato==='completo'?'ativo':''}" onclick="abrirPreviaCompartilhamento('completo',${mes},${ano})">Ranking completo</button>
+      <button type="button" class="${formato==='completo'?'ativo':''}" onclick="abrirPreviaCompartilhamento('completo',${mes},${ano})">Completo</button>
+      <button type="button" class="${formato==='meta'?'ativo':''}" onclick="abrirPreviaCompartilhamento('meta',${mes},${ano})">Bateram a meta</button>
     </div>
     <textarea id="textoCompartilhar" class="share-preview" rows="13">${escapeHtml(texto)}</textarea>
     <p class="small-note" style="margin-top:8px;">Revise o texto. O WhatsApp será aberto para você escolher a conversa e confirmar o envio.</p>
@@ -54,7 +69,7 @@ function abrirPreviaCompartilhamento(formato,mes,ano){
 }
 function atualizarPreviaCompartilhamento(formato,mes,ano){
   const texto=document.getElementById('textoCompartilhar');
-  if(texto) texto.value=formato==='completo' ? montarMensagemCompleta(mes,ano) : montarMensagemTop3(mes,ano);
+  if(texto) texto.value=formato==='completo' ? montarMensagemCompleta(mes,ano) : formato==='meta' ? montarMensagemMeta(mes,ano) : montarMensagemTop3(mes,ano);
 }
 function copiarTextoCompartilhar(){
   const campo=document.getElementById('textoCompartilhar');

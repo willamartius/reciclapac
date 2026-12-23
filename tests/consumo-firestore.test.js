@@ -133,7 +133,9 @@ test('histórico mostra só o dia corrente com calendário para dias anteriores'
   const core = read('js/core.js');
   assert.match(core, /histDia: ''/);
   assert.match(main, /Movimentações do dia/);
-  assert.match(main, /mudarDiaHistorico\(this\.value\)/);
+  assert.match(main, /abrirCalendarioHistorico/);
+  assert.match(main, /mudarDiaHistoricoRelativo\(-1\)/);
+  assert.match(main, /mudarDiaHistoricoRelativo\(1\)/);
   assert.match(main, /diaDoEvento\(evento\)===diaSelecionado/);
 });
 
@@ -152,4 +154,14 @@ test('pódio moderno com iniciais e compartilhamento segmentado', () => {
   assert.match(transfers, /podium-avatar/);
   assert.match(share, /share-toggle/);
   assert.match(css, /\.podium-1\{[^}]*translateY\(-6px\)/);
+});
+
+test('compartilhar quem bateu a meta no texto e card baixando direto', () => {
+  const share = read('js/share.js');
+  const main = read('js/main.js');
+  assert.match(share, /montarMensagemMeta/);
+  assert.match(share, /Bateram a meta/);
+  assert.match(main, /abrirOpcoesCardRanking/);
+  assert.match(main, /BATERAM A META/);
+  assert.doesNotMatch(main, /navigator\.share/);
 });

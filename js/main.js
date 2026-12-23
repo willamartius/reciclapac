@@ -1,11 +1,26 @@
 /* ---------- CARD PNG PARA WHATSAPP ---------- */
-function gerarCardRanking(mes,ano){
+function abrirOpcoesCardRanking(mes,ano){
+  if(!exigirAdmin()) return;
+  abrirModal(`
+    <div class="modal-head"><h3>Card do ranking</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
+    <p class="small-note" style="margin-top:0;">Escolha o conteúdo. A imagem baixa direto no aparelho, sem janela de compartilhamento.</p>
+    <div class="share-toggle">
+      <button type="button" class="ativo" onclick="gerarCardRanking(${mes},${ano},'top3')">Top 3</button>
+      <button type="button" onclick="gerarCardRanking(${mes},${ano},'meta')">Bateram a meta</button>
+    </div>
+  `);
+}
+window.abrirOpcoesCardRanking=abrirOpcoesCardRanking;
+function gerarCardRanking(mes,ano,formato='top3'){
   if(!exigirAdmin()) return;
   const resultados = calcularResultadosMes(STATE.campanhaSelecionadaId, mes,ano);
-  const top3 = resultados.filter(r=> r.pontuacao>0 || r.totalMateriais>0).slice(0,3);
-  const W=1080,H=1350;
+  const listaCard = formato==='meta'
+    ? resultados.filter(r=>r.metaAtingida).slice(0,10)
+    : resultados.filter(r=> r.pontuacao>0 || r.totalMateriais>0).slice(0,3);
+  const top3 = listaCard;
+  const W=900,H=formato==='meta'?Math.max(900,760+listaCard.length*118):1125;
   const canvas = document.createElement('canvas'); canvas.width=W; canvas.height=H;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d'); ctx.scale(W/1080,H/(formato==='meta'?H*1080/W:1350));
   const grad = ctx.createLinearGradient(0,0,0,H);
   grad.addColorStop(0,'#1B4D31'); grad.addColorStop(0.55,'#123524'); grad.addColorStop(1,'#0B2015');
   ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
@@ -18,7 +33,7 @@ function gerarCardRanking(mes,ano){
   ctx.fillStyle='#DCEBDF'; ctx.font='600 26px Arial'; ctx.fillText('APAC de Imperatriz — Maranhão', W/2, 210);
   ctx.fillStyle='#B9CDC0'; ctx.font='400 24px Arial'; ctx.fillText(`Resultado do mês: ${nomeMes(mes)} de ${ano}`, W/2, 250);
 
-  ctx.fillStyle='#ffffff'; ctx.font='800 36px Arial'; ctx.fillText('🏆 TOP 3 COLABORADORES', W/2, 340);
+  ctx.fillStyle='#ffffff'; ctx.font='800 36px Arial'; ctx.fillText(formato==='meta'?'🏅 BATERAM A META':'🏆 TOP 3 COLABORADORES', W/2, 340);
 
   const medalColors = ['#C08A22','#9AA6AE','#B0703F'];
   const medals = ['🥇','🥈','🥉'];
@@ -45,16 +60,14 @@ function gerarCardRanking(mes,ano){
   ctx.font='600 28px Arial'; ctx.fillStyle='#8FCB9E';
   wrapText(ctx,'🌱 Parabéns a todos que contribuíram com a campanha!', W/2, y+210, W-160, 36);
 
-  canvas.toBlob(async (blob)=>{
+  canvas.toBlob((blob)=>{
     const url = URL.createObjectURL(blob);
-    const fname = `ranking-${nomeMes(mes)}-${ano}.png`;
-    if(navigator.canShare && navigator.canShare({files:[new File([blob],fname,{type:'image/png'})]})){
-      try{ await navigator.share({files:[new File([blob],fname,{type:'image/png'})], title:'Ranking Reciclar é Cuidar da Casa Comum'}); return; }catch(e){}
-    }
+    const fname = `ranking-${formato==='meta'?'meta-':''}${nomeMes(mes)}-${ano}.png`;
     const a = document.createElement('a'); a.href=url; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
-    abrirModal(`<div class="modal-head"><h3>Card gerado</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
-      <img src="${url}" style="width:100%;border-radius:12px;border:1px solid var(--border);">
-      <p class="small-note" style="margin-top:10px;">A imagem foi baixada para o seu aparelho. Abra o WhatsApp e anexe o arquivo para compartilhar.</p>`);
+    abrirModal(`<div class="modal-head"><h3>Card baixado</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
+      <img src="${url}" style="width:100%;border-radius:14px;border:1px solid var(--border);">
+      <p class="small-note" style="margin-top:10px;">A imagem baixou no aparelho. No WhatsApp, anexe o arquivo na conversa que quiser.</p>
+      <div class="modal-actions"><a class="btn btn-primary btn-block" href="${url}" download="${fname}" style="text-decoration:none;">Baixar de novo</a></div>`);
   }, 'image/png');
 }
 function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
@@ -213,7 +226,13 @@ function renderHistorico(){
         <td class="table-cell-center">${l.entregas}</td><td class="table-cell-center">${l.participantes}</td>
         <td class="table-cell-center">${l.transferencias}</td><td class="table-cell-center">${l.resgates}</td></tr>`).join('')}</tbody>
     </table></div></div>
-    <div class="section-title" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">Movimentações do dia <input type="date" aria-label="Dia das movimentações" value="${diaSelecionado}" max="${hojeISO}" onchange="mudarDiaHistorico(this.value)" style="min-height:36px;"></div>
+    <div class="section-title hist-dia-bar"><span>Movimentações do dia</span>
+      <span class="hist-dia-nav">
+        <button type="button" class="hist-dia-seta" aria-label="Dia anterior" onclick="mudarDiaHistoricoRelativo(-1)">‹</button>
+        <button type="button" class="hist-dia-atual" onclick="abrirCalendarioHistorico()">${formatarData(diaSelecionado)}${diaSelecionado===hojeISO?' · hoje':''}</button>
+        <button type="button" class="hist-dia-seta" aria-label="Próximo dia" onclick="mudarDiaHistoricoRelativo(1)" ${diaSelecionado>=hojeISO?'disabled':''}>›</button>
+      </span>
+    </div>
     <div class="card" style="padding:0;"><div class="table-wrap">${eventosFiltrados.length? `<table><thead><tr><th>Registro no sistema</th><th>Tipo</th><th>Detalhe</th><th>Obs.</th></tr></thead><tbody>
       ${eventosFiltrados.map(ev=>{
         const dataPrincipal=['Entrega','Transferência','Transferência de saldo'].includes(ev.tipo)?formatarDataHoraRegistro(ev.criadoEm):formatarData(ev.data);
@@ -232,6 +251,45 @@ function mudarDiaHistorico(dia){
   renderApp();
 }
 window.mudarDiaHistorico=mudarDiaHistorico;
+function isoDeData(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function mudarDiaHistoricoRelativo(delta){
+  const base=STATE.histDia||dataCivilHojeISO();
+  const [ano,mes,dia]=base.split('-').map(Number);
+  const d=new Date(ano,mes-1,dia+delta);
+  const iso=isoDeData(d);
+  if(iso>dataCivilHojeISO()) return;
+  mudarDiaHistorico(iso);
+}
+window.mudarDiaHistoricoRelativo=mudarDiaHistoricoRelativo;
+function abrirCalendarioHistorico(mesRef,anoRef){
+  const selecionado=STATE.histDia||dataCivilHojeISO();
+  const [anoSel,mesSel]=selecionado.split('-').map(Number);
+  const mes=mesRef||mesSel, ano=anoRef||anoSel;
+  const hojeISO=dataCivilHojeISO();
+  const primeiro=new Date(ano,mes-1,1);
+  const inicioGrade=new Date(ano,mes-1,1-primeiro.getDay());
+  const celulas=[];
+  for(let i=0;i<42;i++){
+    const d=new Date(inicioGrade.getFullYear(),inicioGrade.getMonth(),inicioGrade.getDate()+i);
+    const iso=isoDeData(d);
+    const fora=d.getMonth()!==mes-1;
+    const futuro=iso>hojeISO;
+    celulas.push(`<button type="button" class="cal-dia${fora?' cal-fora':''}${iso===selecionado?' cal-selecionado':''}${iso===hojeISO?' cal-hoje':''}" ${futuro?'disabled':''} onclick="fecharModal();mudarDiaHistorico('${iso}')">${d.getDate()}</button>`);
+  }
+  const anterior=new Date(ano,mes-2,1), proximo=new Date(ano,mes,1);
+  abrirModal(`
+    <div class="modal-head"><h3>Escolher dia</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
+    <div class="cal-cabecalho">
+      <button type="button" class="hist-dia-seta" aria-label="Mês anterior" onclick="abrirCalendarioHistorico(${anterior.getMonth()+1},${anterior.getFullYear()})">‹</button>
+      <b>${nomeMes(mes)} de ${ano}</b>
+      <button type="button" class="hist-dia-seta" aria-label="Próximo mês" onclick="abrirCalendarioHistorico(${proximo.getMonth()+1},${proximo.getFullYear()})">›</button>
+    </div>
+    <div class="cal-semana"><span>dom</span><span>seg</span><span>ter</span><span>qua</span><span>qui</span><span>sex</span><span>sáb</span></div>
+    <div class="cal-grade">${celulas.join('')}</div>
+    <div class="modal-actions"><button class="btn btn-outline btn-block" onclick="fecharModal();mudarDiaHistorico('${hojeISO}')">Hoje</button></div>
+  `);
+}
+window.abrirCalendarioHistorico=abrirCalendarioHistorico;
 function mudarFiltroHistoricoColaborador(colaboradorId){
   STATE.histColaboradorId=colaboradorId||'';
   renderApp();
