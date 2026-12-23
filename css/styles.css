@@ -1138,3 +1138,23 @@ th,td{padding:8px 10px;}
 .stat-value{font-size:22px;}
 .grid{gap:10px;}
 .section-title{margin:16px 0 8px;font-size:15px;}
+
+/* Ranking padronizado: toda linha com a mesma altura e respiro. */
+.ranking-table tbody tr{height:42px;}
+.ranking-table td{vertical-align:middle;padding:5px 8px;font-size:13px;line-height:1.25;}
+.ranking-table th{padding:7px 8px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;}
+.ranking-score-cell{width:190px;min-width:170px;}
+.ranking-score{display:flex;align-items:center;gap:8px;}
+.ranking-score b{min-width:26px;text-align:right;font-size:13px;}
+.ranking-score .progress{flex:1;height:6px;margin:0;}
+.badge-mini{font-size:10px;padding:2px 7px;white-space:nowrap;}
+.badge-vazia{visibility:hidden;}
+.ranking-table .badge{font-size:11px;padding:3px 8px;white-space:nowrap;}
+.ranking-table .btn-sm{min-height:30px;padding:4px 10px;font-size:12px;}
+.public-ranking-table tbody tr{height:40px;}
+.public-ranking-table td{vertical-align:middle;padding:5px 8px;}
+@media(max-width:720px){
+  .ranking-score-cell{width:140px;min-width:130px;}
+  .ranking-table td{padding:5px 6px;font-size:12.5px;}
+}
+.autor-registro-vazio{opacity:.65;font-style:italic;}

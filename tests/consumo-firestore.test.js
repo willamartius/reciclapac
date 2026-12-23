@@ -108,3 +108,22 @@ test('ficha comum impressa tem nome e número no rodapé', () => {
   assert.match(fichas, /nº \$\{String\(i\+1\)/);
   assert.doesNotMatch(fichas, /Ficha comum \$\{String/);
 });
+
+test('menu fichas sem botão redundante e relatórios com autoria', () => {
+  const auth = read('js/auth.js');
+  const main = read('js/main.js');
+  const core = read('js/core.js');
+  assert.doesNotMatch(auth, /Emitir fichas com ID/);
+  assert.match(auth, /Registro rápido de ficha com ID/);
+  assert.match(main, /Últimos registros do período/);
+  assert.match(main, /RegistradoPor/);
+  assert.match(core, /autor não registrado/);
+});
+
+test('ranking com linhas padronizadas e folga na mesma linha', () => {
+  const css = read('css/styles.css');
+  const transfers = read('js/transfers-exchange.js');
+  assert.match(css, /\.ranking-table tbody tr\{height:42px;\}/);
+  assert.match(transfers, /ranking-score/);
+  assert.match(transfers, /badge-vazia/);
+});

@@ -840,7 +840,6 @@ function abrirMenuFichas(){
   abrirModal(`<div class="modal-head"><h3>Fichas</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
     <div style="display:flex;flex-direction:column;gap:8px;">
       <button class="btn btn-outline btn-block" style="justify-content:flex-start" onclick="abrirRegistroExpress('registrar')">Registro rápido de ficha com ID</button>
-      ${STATE.isAdmin?'<button class="btn btn-outline btn-block" style="justify-content:flex-start" onclick="abrirRegistroExpress(\'emitir\')">Emitir fichas com ID</button>':''}
       <button class="btn btn-outline btn-block" style="justify-content:flex-start" onclick="fecharModal();imprimirFichasComuns()">Imprimir fichas comuns</button>
       <p class="small-note" style="margin:4px 2px 0;">Fichas comuns não têm ID nem registro no sistema. Preencha à mão e registre cada material em Entregas. Fichas com ID são lançadas pelo Registro rápido.</p>
     </div>`);
