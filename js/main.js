@@ -1,14 +1,6 @@
 /* ---------- CARD PNG PARA WHATSAPP ---------- */
 function abrirOpcoesCardRanking(mes,ano){
-  if(!exigirAdmin()) return;
-  abrirModal(`
-    <div class="modal-head"><h3>Card do ranking</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
-    
-    <div class="share-toggle">
-      <button type="button" class="ativo" onclick="gerarCardRanking(${mes},${ano},'top3')">Top 3</button>
-      <button type="button" onclick="gerarCardRanking(${mes},${ano},'meta')">Bateram a meta</button>
-    </div>
-  `);
+  gerarCardRanking(mes,ano,'top3');
 }
 window.abrirOpcoesCardRanking=abrirOpcoesCardRanking;
 function gerarCardRanking(mes,ano,formato='top3'){
@@ -60,21 +52,32 @@ function gerarCardRanking(mes,ano,formato='top3'){
   ctx.font='600 28px Arial'; ctx.fillStyle='#8FCB9E';
   wrapText(ctx,'🌱 Parabéns a todos que contribuíram com a campanha!', W/2, y+210, W-160, 36);
 
+  window.__cardRankingCanvas=canvas;
   const url = canvas.toDataURL('image/png');
   const fname = `ranking-${formato==='meta'?'meta-':''}${nomeMes(mes)}-${ano}.png`;
-  const a = document.createElement('a'); a.href=url; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
-  abrirModal(`<div class="modal-head"><h3>Card baixado</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
-    <img src="${url}" style="width:100%;border-radius:14px;border:1px solid var(--border);">
-    <div class="modal-actions"><a class="btn btn-primary btn-block" href="${url}" download="${fname}" style="text-decoration:none;">Baixar de novo</a></div>`);
+  abrirModal(`<div class="modal-head"><h3>Card do ranking</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
+    <div class="share-toggle">
+      <button type="button" class="${formato==='top3'?'ativo':''}" onclick="gerarCardRanking(${mes},${ano},'top3')">Top 3</button>
+      <button type="button" class="${formato==='meta'?'ativo':''}" onclick="gerarCardRanking(${mes},${ano},'meta')">Bateram a meta</button>
+    </div>
+    <img src="${url}" alt="Card do ranking" style="width:100%;border-radius:14px;border:1px solid var(--border);">
+    <div class="modal-actions">
+      <button class="btn btn-outline btn-block" onclick="copiarCardRanking()">Copiar imagem</button>
+      <a class="btn btn-primary btn-block" href="${url}" download="${fname}" style="text-decoration:none;">Baixar imagem</a>
+    </div>`, true);
 }
-function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
-function truncar(s,n){ return s.length>n? s.slice(0,n-1)+'…' : s; }
-function wrapText(ctx,text,x,y,maxWidth,lineHeight){
-  const words = text.split(' '); let line=''; let lines=[];
-  words.forEach(w=>{ const test=line+w+' '; if(ctx.measureText(test).width>maxWidth && line){ lines.push(line); line=w+' '; } else line=test; });
-  lines.push(line);
-  lines.forEach((l,i)=> ctx.fillText(l.trim(), x, y+i*lineHeight));
+async function copiarCardRanking(){
+  const canvas=window.__cardRankingCanvas;
+  if(!canvas) return;
+  try{
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+    alert('Imagem copiada. É só colar no chat.');
+  }catch(e){
+    alert('Não foi possível copiar neste navegador. Use Baixar imagem.');
+  }
 }
+window.copiarCardRanking=copiarCardRanking;
 window.gerarCardRanking = gerarCardRanking;
 
 /* =========================================================

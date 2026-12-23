@@ -782,8 +782,9 @@ function renderEntregas(){
   return `
     <div class="toolbar entregas-toolbar">
       <div class="toolbar-left filters">
-        <div><select id="filtroEntregaMes" onchange="renderTabelaEntregas()">${MESES_PT.map((m,i)=>`<option value="${i+1}" ${i+1===mesAnoAtual().mes?'selected':''}>${m}</option>`).join('')}</select></div>
-        <div><select id="filtroEntregaAno" onchange="renderTabelaEntregas()">${[mesAnoAtual().ano-1,mesAnoAtual().ano,mesAnoAtual().ano+1].map(a=>`<option ${a===mesAnoAtual().ano?'selected':''}>${a}</option>`).join('')}</select></div>
+        <input type="hidden" id="filtroEntregaMes" value="${STATE.entregasMes||mesAnoAtual().mes}">
+        <input type="hidden" id="filtroEntregaAno" value="${STATE.entregasAno||mesAnoAtual().ano}">
+        <button type="button" class="hist-dia-atual entregas-mes-btn" onclick="abrirCalendarioEntregas()">${MESES_PT[(STATE.entregasMes||mesAnoAtual().mes)-1]} ${STATE.entregasAno||mesAnoAtual().ano}</button>
         ${filtroEntregaColaborador}
         <div class="filtro-status${STATE.entregasSecao==='entregas'?'':' filtro-oculto'}"><select id="filtroEntregaStatus" onchange="renderTabelaEntregas()"><option value="">Todos os status</option><option value="pendente">Pendente</option><option value="validado">Validado</option></select></div>
       </div>
@@ -814,6 +815,26 @@ function renderEntregas(){
     ` : ''}
   `;
 }
+function abrirCalendarioEntregas(anoRef){
+  const ano=anoRef||STATE.entregasAno||mesAnoAtual().ano;
+  const mesSel=STATE.entregasMes||mesAnoAtual().mes;
+  const anoSel=STATE.entregasAno||mesAnoAtual().ano;
+  abrirModal(`
+    <div class="modal-head"><h3>Escolher mês</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
+    <div class="cal-cabecalho">
+      <button type="button" class="hist-dia-seta" aria-label="Ano anterior" onclick="abrirCalendarioEntregas(${ano-1})">‹</button>
+      <b>${ano}</b>
+      <button type="button" class="hist-dia-seta" aria-label="Próximo ano" onclick="abrirCalendarioEntregas(${ano+1})">›</button>
+    </div>
+    <div class="cal-meses">${MESES_PT.map((m,i)=>`<button type="button" class="cal-mes${i+1===mesSel&&ano===anoSel?' cal-selecionado':''}" onclick="escolherMesEntregas(${i+1},${ano})">${m.slice(0,3)}</button>`).join('')}</div>
+  `);
+}
+window.abrirCalendarioEntregas=abrirCalendarioEntregas;
+function escolherMesEntregas(mes,ano){
+  STATE.entregasMes=mes; STATE.entregasAno=ano;
+  fecharModal(); renderApp();
+}
+window.escolherMesEntregas=escolherMesEntregas;
 function mudarSecaoEntregas(secao){
   if(!['entregas','excedentes','transferencias','trocas'].includes(secao)) return;
   STATE.entregasSecao=secao;
