@@ -71,6 +71,14 @@ function gerarCardRanking(mes,ano,formato='top3'){
     alert('Não foi possível gerar o card: '+(e&&e.message?e.message:e));
   }
 }
+function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function truncar(s,n){ return s.length>n? s.slice(0,n-1)+'…' : s; }
+function wrapText(ctx,text,x,y,maxWidth,lineHeight){
+  const words = text.split(' '); let line=''; let lines=[];
+  words.forEach(w=>{ const test=line+w+' '; if(ctx.measureText(test).width>maxWidth && line){ lines.push(line); line=w+' '; } else line=test; });
+  lines.push(line);
+  lines.forEach((l,i)=> ctx.fillText(l.trim(), x, y+i*lineHeight));
+}
 async function copiarCardRanking(){
   const canvas=window.__cardRankingCanvas;
   if(!canvas) return;
