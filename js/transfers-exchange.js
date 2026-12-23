@@ -646,7 +646,6 @@ function renderRanking(){
       ${STATE.isAdmin? `<div class="toolbar-right">
         ${STATE.isAdmin?'<button class="btn btn-ghost btn-sm" onclick="abrirFechamentoMensal()">Fechamento mensal</button>':''}
         <button class="btn btn-primary btn-sm" onclick="abrirCompartilhamentoRanking(${mes},${ano})">${icon('share',15)}Compartilhar</button>
-        <button class="btn btn-outline btn-sm" onclick="abrirOpcoesCardRanking(${mes},${ano})">${icon('image',15)}Card</button>
       </div>` : ''}
     </div>
     ${resultados.length===0? `<div class="card"><div class="empty-state"><div class="icon">${icon('ranking',44)}</div>Nenhum colaborador com entregas validadas neste período.</div></div>` : `

@@ -66,6 +66,7 @@ function abrirPreviaCompartilhamento(formato,mes,ano,incluirMeta=false){
       <button type="button" class="${formato==='top3'?'ativo':''}" onclick="abrirPreviaCompartilhamento('top3',${mes},${ano})">Resumo · Top 3</button>
       <button type="button" class="${formato==='completo'?'ativo':''}" onclick="abrirPreviaCompartilhamento('completo',${mes},${ano})">Completo</button>
       <button type="button" class="${formato==='meta'?'ativo':''}" onclick="abrirPreviaCompartilhamento('meta',${mes},${ano})">Bateram a meta</button>
+      <button type="button" onclick="abrirOpcoesCardRanking(${mes},${ano})">Card imagem</button>
     </div>
     ${formato==='top3'?`<label class="share-meta-opcao"><input type="checkbox" ${incluirMeta?'checked':''} onchange="abrirPreviaCompartilhamento('top3',${mes},${ano},this.checked)"> Mostrar também quem bateu a meta</label>`:''}
     <textarea id="textoCompartilhar" class="share-preview" rows="13">${escapeHtml(texto)}</textarea>
