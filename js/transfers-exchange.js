@@ -7,29 +7,27 @@ function abrirFormTransferencia(){
   const opcoesCategoria = categoriasDaCampanha(campanha).map(c=>`<option value="${c.key}">${escapeHtml(c.label.split(' (')[0])}</option>`).join('');
   abrirModal(`
     <div class="modal-head"><h3>Transferir material</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
-    <div class="banner" style="margin-bottom:14px;"><span>${icon('ranking')}</span><div>Campanha: <b>${escapeHtml(campanha?campanha.nome:'—')}</b></div></div>
-    <p class="small-note" style="margin-top:-6px;">Move o crédito de material entre colaboradores, entre categorias, ou os dois ao mesmo tempo. Por exemplo, trocar latinhas por embalagens plásticas do mesmo colaborador, ou passar parte da meta de um colaborador para outro, com autorização administrativa.</p>
-    <div class="field"><label>Data da transferência</label><input type="date" id="tData" value="${new Date().toISOString().slice(0,10)}" onchange="atualizarSaldoTransferencia()"></div>
-    <div class="section-title" style="margin:16px 0 8px 0;font-size:13.5px;">De (origem)</div>
+    <p class="small-note" style="margin:0 0 12px;">Campanha: <b>${escapeHtml(campanha?campanha.nome:'—')}</b>. Move o crédito do material entre colaboradores, com autorização administrativa.</p>
     <div class="grid grid-2">
-      <div class="field"><label>Colaborador</label><select id="tColabOrigem" onchange="atualizarSaldoTransferencia()">${opcoesColab}</select></div>
-      <div class="field"><label>Categoria</label><select id="tCategoriaOrigem" onchange="atualizarSaldoTransferencia()">${opcoesCategoria}</select></div>
+      <div class="field"><label>Data da transferência</label><input type="date" id="tData" value="${new Date().toISOString().slice(0,10)}" onchange="atualizarSaldoTransferencia()"></div>
+      <div class="field"><label>Material</label><select id="tCategoriaOrigem" onchange="atualizarSaldoTransferencia()">${opcoesCategoria}</select></div>
     </div>
-    <div class="small-note" id="saldoOrigemInfo" style="margin:-6px 0 14px 0;">—</div>
-    <div class="section-title" style="margin:0 0 8px 0;font-size:13.5px;">Para (destino)</div>
-    <div class="field"><label>Campanha de destino</label><select id="tCampanhaDestino" onchange="atualizarCategoriasDestinoTransferencia()">${STATE.campanhas.slice().sort((a,b)=>(a.id===campanha?.id?-1:0)-(b.id===campanha?.id?-1:0)).map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}${c.id===campanha?.id?' (atual)':''} (${rotuloStatusCampanha(c).toLowerCase()})</option>`).join('')}</select></div>
     <div class="grid grid-2">
-      <div class="field"><label>Colaborador</label><select id="tColabDestino">${opcoesColab}</select></div>
-      <div class="field"><label>Categoria</label><select id="tCategoriaDestino">${opcoesCategoria}</select></div>
+      <div class="field"><label>De (origem)</label><select id="tColabOrigem" onchange="atualizarSaldoTransferencia()">${opcoesColab}</select></div>
+      <div class="field"><label>Para (destino)</label><select id="tColabDestino">${opcoesColab}</select></div>
     </div>
-    <div class="field"><label>Quantidade (unidades equivalentes)</label><input type="number" min="0" step="1" id="tQuantidade" oninput="atualizarSaldoTransferencia()"></div>
-    <div class="field"><label>Motivo / observação</label><input type="text" id="tMotivo" placeholder="Ex: acordo entre colaboradores, correção de lançamento"></div>
+    <div class="small-note" id="saldoOrigemInfo" style="margin:-4px 0 12px;">—</div>
+    <div class="field"><label>Campanha de destino</label><select id="tCampanhaDestino">${STATE.campanhas.slice().sort((a,b)=>(a.id===campanha?.id?-1:0)-(b.id===campanha?.id?-1:0)).map(c=>`<option value="${c.id}">${escapeHtml(c.nome)}${c.id===campanha?.id?' (atual)':''} (${rotuloStatusCampanha(c).toLowerCase()})</option>`).join('')}</select></div>
+    <div class="grid grid-2">
+      <div class="field"><label>Quantidade (unidades equivalentes)</label><input type="number" min="0" step="1" id="tQuantidade" oninput="atualizarSaldoTransferencia()"></div>
+      <div class="field"><label>Motivo / observação</label><input type="text" id="tMotivo" placeholder="Ex: acordo entre colaboradores"></div>
+    </div>
     <div id="transfErro" style="color:var(--vermelho);font-size:12.5px;display:none;margin-bottom:8px;"></div>
     <div class="modal-actions">
       <button class="btn btn-outline btn-block" onclick="fecharModal()">Cancelar</button>
       <button class="btn btn-primary btn-block" onclick="salvarTransferencia()">${icon('check',16)}Transferir</button>
     </div>
-  `);
+  `, true);
   setTimeout(atualizarSaldoTransferencia, 30);
 }
 function atualizarSaldoTransferencia(){
@@ -61,7 +59,7 @@ async function salvarTransferencia(){
   const colaboradorOrigemId = document.getElementById('tColabOrigem').value;
   const categoriaOrigem = document.getElementById('tCategoriaOrigem').value;
   const colaboradorDestinoId = document.getElementById('tColabDestino').value;
-  const categoriaDestino = document.getElementById('tCategoriaDestino').value;
+  const categoriaDestino = categoriaOrigem;
   const quantidade = parseFloat(document.getElementById('tQuantidade').value);
   const motivo = document.getElementById('tMotivo').value.trim();
   const erroEl = document.getElementById('transfErro');
@@ -75,7 +73,7 @@ async function salvarTransferencia(){
   const campanhaDestinoId = document.getElementById('tCampanhaDestino').value;
   const entreCampanhas = campanhaDestinoId!==STATE.campanhaSelecionadaId;
   if(!entreCampanhas && colaboradorOrigemId===colaboradorDestinoId && categoriaOrigem===categoriaDestino){
-    erroEl.textContent = 'Origem e destino são iguais. Escolha um colaborador ou categoria diferente para o destino.'; erroEl.style.display='block'; return;
+    erroEl.textContent = 'Origem e destino são iguais. Escolha um colaborador diferente para o destino.'; erroEl.style.display='block'; return;
   }
   const validacaoData = dataDentroDaCampanha(STATE.campanhaSelecionadaId, data);
   if(!validacaoData.ok){ erroEl.textContent = validacaoData.motivo; erroEl.style.display='block'; return; }
@@ -646,7 +644,6 @@ function renderRanking(){
       ${STATE.isAdmin? `<div class="toolbar-right">
         ${STATE.isAdmin?'<button class="btn btn-ghost btn-sm" onclick="abrirFechamentoMensal()">Fechamento mensal</button>':''}
         <button class="btn btn-primary btn-sm" onclick="abrirCompartilhamentoRanking(${mes},${ano})">${icon('share',15)}Compartilhar</button>
-        <button class="btn btn-outline btn-sm" onclick="abrirOpcoesCardRanking(${mes},${ano})">${icon('image',15)}Card</button>
       </div>` : ''}
     </div>
     ${resultados.length===0? `<div class="card"><div class="empty-state"><div class="icon">${icon('ranking',44)}</div>Nenhum colaborador com entregas validadas neste período.</div></div>` : `
