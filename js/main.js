@@ -3,7 +3,7 @@ function abrirOpcoesCardRanking(mes,ano){
   if(!exigirAdmin()) return;
   abrirModal(`
     <div class="modal-head"><h3>Card do ranking</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
-    <p class="small-note" style="margin-top:0;">Escolha o conteúdo. A imagem baixa direto no aparelho, sem janela de compartilhamento.</p>
+    
     <div class="share-toggle">
       <button type="button" class="ativo" onclick="gerarCardRanking(${mes},${ano},'top3')">Top 3</button>
       <button type="button" onclick="gerarCardRanking(${mes},${ano},'meta')">Bateram a meta</button>
@@ -60,14 +60,12 @@ function gerarCardRanking(mes,ano,formato='top3'){
   ctx.font='600 28px Arial'; ctx.fillStyle='#8FCB9E';
   wrapText(ctx,'🌱 Parabéns a todos que contribuíram com a campanha!', W/2, y+210, W-160, 36);
 
-  canvas.toBlob((blob)=>{
-    const url = URL.createObjectURL(blob);
-    const fname = `ranking-${formato==='meta'?'meta-':''}${nomeMes(mes)}-${ano}.png`;
-    abrirModal(`<div class="modal-head"><h3>Card pronto</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
-      <img src="${url}" style="width:100%;border-radius:14px;border:1px solid var(--border);">
-      <p class="small-note" style="margin-top:10px;">Toque em baixar para salvar a imagem. Depois é só anexar no WhatsApp.</p>
-      <div class="modal-actions"><a class="btn btn-primary btn-block" href="${url}" download="${fname}" style="text-decoration:none;">Baixar imagem</a></div>`);
-  }, 'image/png');
+  const url = canvas.toDataURL('image/png');
+  const fname = `ranking-${formato==='meta'?'meta-':''}${nomeMes(mes)}-${ano}.png`;
+  const a = document.createElement('a'); a.href=url; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
+  abrirModal(`<div class="modal-head"><h3>Card baixado</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
+    <img src="${url}" style="width:100%;border-radius:14px;border:1px solid var(--border);">
+    <div class="modal-actions"><a class="btn btn-primary btn-block" href="${url}" download="${fname}" style="text-decoration:none;">Baixar de novo</a></div>`);
 }
 function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
 function truncar(s,n){ return s.length>n? s.slice(0,n-1)+'…' : s; }
