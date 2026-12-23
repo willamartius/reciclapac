@@ -1273,3 +1273,14 @@ th,td{padding:8px 10px;}
   .material-balance-markers,.material-balance-marker{width:40px;}
   .material-balance-marker{height:16px;font-size:9px;}
 }
+
+.material-detail-table th{text-align:center;vertical-align:middle;font-size:11px;letter-spacing:.04em;}
+.material-detail-table th:first-child{text-align:left;}
+@media(max-width:640px){
+  .material-detail-table th{font-size:11px;padding:8px 2px;}
+  .material-detail-table th:nth-child(1){width:26%;}
+  .material-detail-table th:nth-child(2){width:16%;}
+  .material-detail-table th:nth-child(3){width:21%;}
+  .material-detail-table th:nth-child(4){width:18%;}
+  .material-detail-table th:nth-child(5){width:19%;}
+}
