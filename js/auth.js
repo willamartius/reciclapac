@@ -778,22 +778,20 @@ function renderEntregas(){
   const campanha = campanhaPorId(campanhaId);
   const cfgTroca = campanha && campanha.trocaCartela && campanha.trocaCartela.ativo ? campanha.trocaCartela : null;
   if(STATE.entregasSecao==='trocas' && !cfgTroca) STATE.entregasSecao='entregas';
-  const filtroEntregaColaborador = STATE.entregasSecao==='entregas'
-    ? '<div><select id="filtroEntregaColaborador" aria-label="Filtrar por colaborador" onchange="renderTabelaEntregas()"><option value="">Todos os colaboradores</option>' + STATE.colaboradores.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(c=>"<option value='"+escapeHtml(c.id)+"'>"+escapeHtml(c.nome)+"</option>").join('') + '</select></div>'
-    : '';
+  const filtroEntregaColaborador = '<div class="'+(STATE.entregasSecao==='entregas'?'':'filtro-oculto')+'"><select id="filtroEntregaColaborador" aria-label="Filtrar por colaborador" onchange="renderTabelaEntregas()"><option value="">Todos os colaboradores</option>' + STATE.colaboradores.slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(c=>"<option value='"+escapeHtml(c.id)+"'>"+escapeHtml(c.nome)+"</option>").join('') + '</select></div>';
   return `
-    <div class="toolbar">
+    <div class="toolbar entregas-toolbar">
       <div class="toolbar-left filters">
         <div><select id="filtroEntregaMes" onchange="renderTabelaEntregas()">${MESES_PT.map((m,i)=>`<option value="${i+1}" ${i+1===mesAnoAtual().mes?'selected':''}>${m}</option>`).join('')}</select></div>
         <div><select id="filtroEntregaAno" onchange="renderTabelaEntregas()">${[mesAnoAtual().ano-1,mesAnoAtual().ano,mesAnoAtual().ano+1].map(a=>`<option ${a===mesAnoAtual().ano?'selected':''}>${a}</option>`).join('')}</select></div>
         ${filtroEntregaColaborador}
-        ${STATE.entregasSecao==='entregas'?`<div class="filtro-status"><select id="filtroEntregaStatus" onchange="renderTabelaEntregas()"><option value="">Todos os status</option><option value="pendente">Pendente</option><option value="validado">Validado</option></select></div>`:''}
+        <div class="filtro-status${STATE.entregasSecao==='entregas'?'':' filtro-oculto'}"><select id="filtroEntregaStatus" onchange="renderTabelaEntregas()"><option value="">Todos os status</option><option value="pendente">Pendente</option><option value="validado">Validado</option></select></div>
       </div>
       ${podeEditarDados()? `
       <div class="toolbar-right">
-        ${STATE.entregasSecao==='entregas'?'<button class="btn btn-outline" onclick="abrirMenuFichas()">'+icon('registro')+'Fichas</button>':''}
-        ${['entregas','excedentes'].includes(STATE.entregasSecao)?'<button class="btn btn-outline" onclick="abrirFormTransferencia()">'+icon('transferir')+'Transferir</button>':''}
-        ${STATE.entregasSecao==='entregas'?'<button class="btn btn-primary" onclick="abrirFormEntrega()">'+icon('plus')+'Nova entrega</button>':''}
+        <button class="btn btn-outline${STATE.entregasSecao==='entregas'?'':' filtro-oculto'}" onclick="abrirMenuFichas()">'+icon('registro')+'Fichas</button>
+        <button class="btn btn-outline${['entregas','excedentes'].includes(STATE.entregasSecao)?'':' filtro-oculto'}" onclick="abrirFormTransferencia()">'+icon('transferir')+'Transferir</button>
+        <button class="btn btn-primary${STATE.entregasSecao==='entregas'?'':' filtro-oculto'}" onclick="abrirFormEntrega()">'+icon('plus')+'Nova entrega</button>
       </div>` : ''}
     </div>
     <div class="section-tabs" role="tablist" aria-label="Seção de registros">
@@ -803,24 +801,24 @@ function renderEntregas(){
       ${cfgTroca? `<button type="button" role="tab" aria-selected="${STATE.entregasSecao==='trocas'}" class="${STATE.entregasSecao==='trocas'?'active':''}" onclick="mudarSecaoEntregas('trocas')">Resgates</button>` : ''}
     </div>
     ${STATE.entregasSecao==='entregas'? `
-      <div class="card" style="padding:0;"><div class="table-wrap" id="tabelaEntregasWrap"></div></div>
+      <div class="card entregas-conteudo" style="padding:0;"><div class="table-wrap" id="tabelaEntregasWrap"></div></div>
     ` : ''}
     ${STATE.entregasSecao==='excedentes'? `
-      <div class="card" id="saldoTransportadoWrap"></div>
+      <div class="card entregas-conteudo" id="saldoTransportadoWrap"></div>
     ` : ''}
     ${STATE.entregasSecao==='transferencias'? `
       <div class="toolbar">
         <div><div class="section-title" style="margin:0;">Transferências entre colaboradores e materiais</div><p class="small-note" style="margin:5px 0 0;">Reatribuições de material registradas neste mês.</p></div>
         ${podeEditarDados()? `<button class="btn btn-primary" onclick="abrirFormTransferencia()">${icon('ranking')}Nova transferência</button>` : ''}
       </div>
-      <div class="card" style="padding:0;"><div class="table-wrap" id="tabelaTransferenciasWrap"></div></div>
+      <div class="card entregas-conteudo" style="padding:0;"><div class="table-wrap" id="tabelaTransferenciasWrap"></div></div>
     ` : ''}
     ${cfgTroca && STATE.entregasSecao==='trocas'? `
       <div class="toolbar">
         <div><div class="section-title" style="margin:0;">Resgate por itens</div><p class="small-note" style="margin:5px 0 0;">Cada kit fechado dá direito a ${cfgTroca.cartelasPorKit} ${escapeHtml(cfgTroca.nomeItem)}(s).</p></div>
         ${STATE.isAdmin? `<button class="btn btn-primary" onclick="abrirFormTrocaCartela()">${icon('plus')}Resgatar ${escapeHtml(cfgTroca.nomeItem)}</button>` : ''}
       </div>
-      <div class="card" style="padding:0;"><div class="table-wrap" id="tabelaTrocasWrap"></div></div>
+      <div class="card entregas-conteudo" style="padding:0;"><div class="table-wrap" id="tabelaTrocasWrap"></div></div>
     ` : ''}
   `;
 }

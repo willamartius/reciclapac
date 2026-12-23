@@ -165,3 +165,15 @@ test('compartilhar quem bateu a meta no texto e card baixando direto', () => {
   assert.match(main, /BATERAM A META/);
   assert.doesNotMatch(main, /navigator\.share/);
 });
+
+test('guias de entregas estáveis e share com materiais e meta opcional', () => {
+  const css = read('css/styles.css');
+  const share = read('js/share.js');
+  const main = read('js/main.js');
+  assert.match(css, /\.entregas-conteudo\{min-height:420px;\}/);
+  assert.match(share, /Mostrar também quem bateu a meta/);
+  assert.match(share, /materiais arrecadados/);
+  assert.doesNotMatch(share, /pontos/);
+  assert.match(main, /Baixar imagem/);
+  assert.match(main, /\$\{nomeMes\(mes\)\} \$\{ano\}/);
+});

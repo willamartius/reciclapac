@@ -1230,3 +1230,11 @@ th,td{padding:8px 10px;}
 .cal-fora{color:var(--text-muted);opacity:.55;}
 .cal-hoje{box-shadow:inset 0 0 0 1.5px var(--verde-500);}
 .cal-selecionado{background:var(--verde-700) !important;color:#fff;}
+
+/* Guias de Entregas sem salto de altura ao trocar de seção. */
+.entregas-toolbar{min-height:44px;align-items:center;}
+.filtro-oculto{visibility:hidden;pointer-events:none;}
+.entregas-conteudo{min-height:420px;}
+.section-tabs{min-height:44px;align-items:center;}
+.share-meta-opcao{display:flex;align-items:center;gap:9px;margin:0 0 12px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#F7FAF7;font-size:13px;font-weight:600;cursor:pointer;}
+.share-meta-opcao input{width:18px;height:18px;accent-color:var(--verde-700);}
