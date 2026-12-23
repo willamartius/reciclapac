@@ -199,13 +199,15 @@ service cloud.firestore {
 
     function isValidMonthlyClose(recordId) {
       let data = request.resource.data;
-      return data.keys().hasAll([
+      return isValidAuthorship(data)
+        && data.keys().hasAll([
           'id', 'campanhaId', 'mes', 'ano', 'colaboradorId', 'decisao',
           'criadoEm', 'atualizadoEm', 'decididoPor'
         ])
         && data.keys().hasOnly([
           'id', 'campanhaId', 'mes', 'ano', 'colaboradorId', 'decisao',
-          'criadoEm', 'atualizadoEm', 'decididoPor', 'historico'
+          'criadoEm', 'atualizadoEm', 'decididoPor', 'historico',
+          'registradoPorNome', 'registradoPorEmail', 'atualizadoPorNome', 'atualizadoPorEmail'
         ])
         && data.id == recordId
         && data.campanhaId is string && data.campanhaId.size() > 0 && data.campanhaId.size() <= 200

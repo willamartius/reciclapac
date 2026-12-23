@@ -1009,8 +1009,8 @@ window.abrirDetalhesRankingPublico=abrirDetalhesRankingPublico;
 function renderTabelaDetalhesMateriais(categorias, ordemPublicaFixa=false){
   const formatarQuantidade=valor=>valor.toLocaleString('pt-BR',{maximumFractionDigits:2});
   const cabecalho=ordemPublicaFixa
-    ?'<th>Categoria</th><th>NECESSÁRIO</th><th>Disponível</th><th class="material-markers-column">Excedente</th><th>Cumprimento %</th>'
-    :'<th>Categoria</th><th class="material-markers-column">Excedente</th><th>Disponível</th><th>META MENSAL</th><th>Cumprimento %</th>';
+    ?'<th>Categoria</th><th>Meta</th><th>Disponível</th><th class="material-markers-column">Saldo</th><th>%</th>'
+    :'<th>Categoria</th><th class="material-markers-column">Saldo</th><th>Disponível</th><th>Meta</th><th>%</th>';
   return `<table class="material-detail-table${ordemPublicaFixa?' public-fixed-campaign-detail-table':''}"><thead><tr>${cabecalho}</tr></thead>
     <tbody>${categorias.map(cat=>{
       const cumprimento=ReciclarRankingLogic.resumirCategoria(cat.quantidade,cat.meta);
