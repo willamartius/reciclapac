@@ -69,10 +69,11 @@ function abrirPreviaCompartilhamento(formato,mes,ano,incluirMeta=false){
       <button type="button" onclick="abrirOpcoesCardRanking(${mes},${ano})">Card imagem</button>
     </div>
     ${formato==='top3'?`<label class="share-meta-opcao"><input type="checkbox" ${incluirMeta?'checked':''} onchange="abrirPreviaCompartilhamento('top3',${mes},${ano},this.checked)"> Mostrar também quem bateu a meta</label>`:''}
-    <textarea id="textoCompartilhar" class="share-preview" rows="13">${escapeHtml(texto)}</textarea>
+    <textarea id="textoCompartilhar" class="share-preview" rows="10">${escapeHtml(texto)}</textarea>
     <p class="small-note" style="margin-top:8px;">Revise o texto. O WhatsApp será aberto para você escolher a conversa e confirmar o envio.</p>
     <div class="modal-actions">
       <button class="btn btn-outline btn-block" onclick="copiarTextoCompartilhar()">Copiar texto</button>
+      <button class="btn btn-outline btn-block" onclick="abrirOpcoesCardRanking(${mes},${ano})">Gerar card imagem</button>
       <button class="btn btn-primary btn-block" onclick="enviarParaWhatsapp()">Abrir no WhatsApp</button>
     </div>
   `, true);
