@@ -127,3 +127,20 @@ test('ranking com linhas padronizadas e folga na mesma linha', () => {
   assert.match(transfers, /ranking-score/);
   assert.match(transfers, /badge-vazia/);
 });
+
+test('histórico mostra só o dia corrente com calendário para dias anteriores', () => {
+  const main = read('js/main.js');
+  const core = read('js/core.js');
+  assert.match(core, /histDia: ''/);
+  assert.match(main, /Movimentações do dia/);
+  assert.match(main, /mudarDiaHistorico\(this\.value\)/);
+  assert.match(main, /diaDoEvento\(evento\)===diaSelecionado/);
+});
+
+test('modal de fichas mantém tamanho ao trocar de guia e ajuda sem sublinhado', () => {
+  const css = read('css/styles.css');
+  const auth = read('js/auth.js');
+  assert.match(css, /\.modal-express,\.modal-public-details\{[^}]*height:min\(92dvh,680px\)/);
+  assert.match(css, /\.help-guide-item a\{text-decoration:none;\}/);
+  assert.ok(auth.indexOf('Termos de Uso') < auth.indexOf('Política de Privacidade'));
+});

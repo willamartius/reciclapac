@@ -179,7 +179,18 @@ function renderHistorico(){
       });
     }
   });
-  const eventosFiltrados=colaboradorId?eventos.filter(evento=>(evento.colaboradorIds||[]).includes(colaboradorId)):eventos;
+  const hojeISO=dataCivilHojeISO();
+  if(!STATE.histDia) STATE.histDia=hojeISO;
+  const diaSelecionado=STATE.histDia;
+  const diaDoEvento=ev=>{
+    const ts=normalizarTimestampRegistro(ev.criadoEm);
+    if(ts!==null && ['Entrega','Transferência','Transferência de saldo'].includes(ev.tipo)){
+      const d=new Date(ts);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    return String(ev.data||'').slice(0,10);
+  };
+  const eventosFiltrados=eventos.filter(evento=>(!colaboradorId || (evento.colaboradorIds||[]).includes(colaboradorId)) && diaDoEvento(evento)===diaSelecionado);
   const opcoesColaboradores=STATE.colaboradores.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(colaborador=>`<option value="${escapeHtml(colaborador.id)}" ${colaborador.id===colaboradorId?'selected':''}>${escapeHtml(colaborador.nome)}</option>`).join('');
   const cartao=(rotulo,valor)=>`<div class="card stat-card"><div class="stat-label">${rotulo}</div><div class="stat-value">${valor}</div></div>`;
   return `
@@ -202,17 +213,25 @@ function renderHistorico(){
         <td class="table-cell-center">${l.entregas}</td><td class="table-cell-center">${l.participantes}</td>
         <td class="table-cell-center">${l.transferencias}</td><td class="table-cell-center">${l.resgates}</td></tr>`).join('')}</tbody>
     </table></div></div>
-    <div class="section-title">Movimentações de ${nomeMes(mes)} de ${ano}</div>
+    <div class="section-title" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">Movimentações do dia <input type="date" aria-label="Dia das movimentações" value="${diaSelecionado}" max="${hojeISO}" onchange="mudarDiaHistorico(this.value)" style="min-height:36px;"></div>
     <div class="card" style="padding:0;"><div class="table-wrap">${eventosFiltrados.length? `<table><thead><tr><th>Registro no sistema</th><th>Tipo</th><th>Detalhe</th><th>Obs.</th></tr></thead><tbody>
       ${eventosFiltrados.map(ev=>{
         const dataPrincipal=['Entrega','Transferência','Transferência de saldo'].includes(ev.tipo)?formatarDataHoraRegistro(ev.criadoEm):formatarData(ev.data);
         const dataSecundaria=ev.tipo==='Entrega'?'<div class="small-note">Coleta: '+escapeHtml(formatarData(ev.data))+'</div>':'';
         return `<tr><td style="white-space:nowrap;"><span>${dataPrincipal}</span>${dataSecundaria}${autorRegistroHtml(ev.autor)}</td><td><span class="badge ${ev.cor}">${ev.tipo}</span></td><td>${escapeHtml(ev.texto)}</td><td>${escapeHtml(ev.extra)}</td></tr>`;
       }).join('')}
-    </tbody></table>` : `<div class="table-empty">Nenhuma movimentação neste mês.</div>`}</div></div>
+    </tbody></table>` : `<div class="table-empty">Nenhuma movimentação neste dia. Escolha outra data no calendário para ver dias anteriores.</div>`}</div></div>
     `}
   `;
 }
+function mudarDiaHistorico(dia){
+  if(!dia) return;
+  STATE.histDia=dia;
+  const [ano,mes]=dia.split('-').map(Number);
+  if(ano&&mes){ STATE.histAno=ano; STATE.histMes=mes; }
+  renderApp();
+}
+window.mudarDiaHistorico=mudarDiaHistorico;
 function mudarFiltroHistoricoColaborador(colaboradorId){
   STATE.histColaboradorId=colaboradorId||'';
   renderApp();

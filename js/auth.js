@@ -403,9 +403,9 @@ function conteudoAjuda(){
       </div>
     </section>
     <section class="help-guide-section">
-      <h4 class="help-guide-section-title">Privacidade e termos</h4>
+      <h4 class="help-guide-section-title">Termos e privacidade</h4>
       <div class="help-guide-list">
-        <article class="help-guide-item"><b>Seus dados no Reciclapac</b><p>O uso do painel segue a <a href="privacidade.html" target="_blank" rel="noopener noreferrer">Política de Privacidade</a> e os <a href="termos.html" target="_blank" rel="noopener noreferrer">Termos de Uso</a> do Reciclapac. Neles você encontra quais dados são guardados, quem pode ver o ranking público e as responsabilidades de quem usa o sistema.</p></article>
+        <article class="help-guide-item"><b>Seus dados no Reciclapac</b><p>O uso do painel segue os <a href="termos.html" target="_blank" rel="noopener noreferrer">Termos de Uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener noreferrer">Política de Privacidade</a> do Reciclapac. Neles você encontra quais dados são guardados, quem pode ver o ranking público e as responsabilidades de quem usa o sistema.</p></article>
       </div>
     </section>
     </div>
@@ -833,7 +833,7 @@ window.mudarSecaoEntregas=mudarSecaoEntregas;
 function abrirRegistroExpress(aba){
   if(!podeEditarDados()) return;
   REGISTRO_EXPRESS_ABA = aba==='emitir' && STATE.isAdmin ? 'emitir' : 'registrar';
-  abrirModal('<div class="modal-head"><h3>Registro rápido</h3><button class="modal-close" onclick="fecharModal()">'+icon('x')+'</button></div><div id="expressModalCorpo">'+renderRegistroExpress()+'</div>', true);
+  abrirModal('<div class="modal-head"><h3>Registro rápido</h3><button class="modal-close" onclick="fecharModal()">'+icon('x')+'</button></div><div id="expressModalCorpo" class="modal-scroll-body">'+renderRegistroExpress()+'</div>', true, 'express');
   window.__expressModalAberto=true;
 }
 function abrirMenuFichas(){

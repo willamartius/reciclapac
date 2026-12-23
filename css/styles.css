@@ -1158,3 +1158,17 @@ th,td{padding:8px 10px;}
   .ranking-table td{padding:5px 6px;font-size:12.5px;}
 }
 .autor-registro-vazio{opacity:.65;font-style:italic;}
+
+/* Modais com tamanho estável ao trocar de guia, cantos sempre arredondados. */
+.modal{border-radius:18px;scrollbar-width:thin;scrollbar-color:rgba(94,110,100,.35) transparent;}
+.modal::-webkit-scrollbar{width:6px;}
+.modal::-webkit-scrollbar-track{background:transparent;margin:14px 0;}
+.modal::-webkit-scrollbar-thumb{background:rgba(94,110,100,.35);border-radius:99px;}
+.modal-overlay{padding:12px;}
+.modal-express,.modal-public-details{display:flex;flex-direction:column;overflow:hidden;height:min(92dvh,680px);}
+.modal-express .modal-head,.modal-public-details .modal-head{flex:0 0 auto;}
+.modal-scroll-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(94,110,100,.35) transparent;margin-right:-14px;padding-right:14px;}
+.modal-scroll-body::-webkit-scrollbar{width:6px;}
+.modal-scroll-body::-webkit-scrollbar-track{background:transparent;}
+.modal-scroll-body::-webkit-scrollbar-thumb{background:rgba(94,110,100,.35);border-radius:99px;}
+.help-card a,.help-guide-item a{text-decoration:none;}
