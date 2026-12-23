@@ -16,6 +16,7 @@ function carregarLogicaCampanha(referencia, confirmacao = true) {
   const sandbox = {
     STATE: { campanhas: [] },
     mesAnoAtual: () => referencia,
+    hoje: () => new Date(referencia.ano, referencia.mes - 1, referencia.dia || 1),
     nomeMes: mes => ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
       'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'][mes - 1],
     confirm: pergunta => { perguntas.push(pergunta); return confirmacao; },
@@ -33,9 +34,11 @@ test('campanha com data de encerramento passada aparece encerrada mesmo com stat
   assert.equal(statusEfetivoCampanha({ status: 'planejada', mesFim: 12, anoFim: 2026 }), 'encerrada');
 });
 
-test('mês de encerramento ainda conta como vigente', () => {
-  const { statusEfetivoCampanha } = carregarLogicaCampanha({ mes: 12, ano: 2026 });
-  assert.equal(statusEfetivoCampanha({ status: 'ativa', mesFim: 12, anoFim: 2026 }), 'ativa');
+test('encerramento vale pelo dia escolhido', () => {
+  const { statusEfetivoCampanha } = carregarLogicaCampanha({ mes: 12, ano: 2026, dia: 22 });
+  assert.equal(statusEfetivoCampanha({ status: 'ativa', mesFim: 12, anoFim: 2026, diaFim: 1 }), 'encerrada');
+  assert.equal(statusEfetivoCampanha({ status: 'ativa', mesFim: 12, anoFim: 2026 }), 'encerrada');
+  assert.equal(statusEfetivoCampanha({ status: 'ativa', mesFim: 12, anoFim: 2026, diaFim: 31 }), 'ativa');
   assert.equal(statusEfetivoCampanha({ status: 'ativa', mesFim: null, anoFim: null }), 'ativa');
   assert.equal(statusEfetivoCampanha({ status: 'encerrada', mesFim: 6, anoFim: 2027 }), 'encerrada');
   assert.equal(statusEfetivoCampanha({ status: 'planejada', mesFim: 6, anoFim: 2027 }), 'planejada');
@@ -45,7 +48,7 @@ test('editar campanha encerrada pede confirmação e respeita a recusa', () => {
   const recusando = carregarLogicaCampanha({ mes: 1, ano: 2027 }, false);
   recusando.STATE.campanhas = [{ id: 'c1', nome: 'Campanha 2026', status: 'ativa', mesFim: 12, anoFim: 2026 }];
   assert.equal(recusando.confirmarEdicaoCampanhaEncerrada('c1', 'registrar uma entrega'), false);
-  assert.match(recusando.perguntas[0], /Campanha 2026.*encerrada em Dezembro\/2026/);
+  assert.match(recusando.perguntas[0], /Campanha 2026.*encerrada em 01\/12\/2026/);
   assert.match(recusando.perguntas[0], /registrar uma entrega mesmo assim/);
 
   const aceitando = carregarLogicaCampanha({ mes: 1, ano: 2027 }, true);
@@ -65,7 +68,7 @@ test('painel e ranking público exibem o status efetivo da campanha', () => {
   const main = read('js/main.js');
   assert.match(views, /rotuloStatusCampanha\(c\)\.toLowerCase\(\)/);
   assert.match(views, /avisoCampanhaEncerradaHtml\(STATE\.campanhaSelecionadaId\)/);
-  assert.match(views, /badge badge-grey">Campanha encerrada/);
+  assert.match(views, /badge badge-red">Campanha encerrada/);
   assert.match(views, /statusCampanhaRankingPublico\(ranking\)==='ativa'/);
   assert.match(auth, /campanhaStatus=statusEfetivoCampanha\(campanha\)/);
   assert.match(auth, /campanhaMesFim/);
@@ -100,7 +103,7 @@ test('toda gravação em campanha encerrada passa por confirmação', () => {
 
 test('regras do Firestore aceitam status e encerramento no ranking público', () => {
   const rules = read('firestore.rules');
-  assert.match(rules, /'campanhaStatus', 'campanhaMesFim', 'campanhaAnoFim'/);
+  assert.match(rules, /'campanhaStatus', 'campanhaMesFim', 'campanhaAnoFim', 'campanhaDiaFim'/);
   assert.match(rules, /campanhaStatus in \['ativa', 'planejada', 'encerrada'\]/);
 });
 

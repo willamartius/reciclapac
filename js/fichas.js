@@ -294,10 +294,10 @@ function imprimirFichasComuns(){
   const materiais=['Caixa de papelão','Latinha','Embalagem plástica','Garrafa PET','Cartela de ovos','Latas em geral'];
   const fichas=Array.from({length:20},(_,i)=>`
     <article class="ficha">
-      <div class="fhead"><b>Ficha comum ${String(i+1).padStart(2,'0')}</b></div>
+      <div class="fhead"><span>Nome:</span><span class="nome-linha"></span></div>
       ${materiais.map(nome=>`<div class="linha"><span>${nome}</span><span class="digitos"><i></i><i></i><i></i></span></div>`).join('')}
       <div class="linha total"><b>Total</b><span class="digitos"><i></i><i></i><i></i><i></i></span></div>
-      <div class="rodape"><span>Data ____ / ____ / ______</span><span>Visto ____________</span></div>
+      <div class="rodape"><span>Data ____ / ____ / ______</span><span>Visto ____________</span><b>nº ${String(i+1).padStart(2,'0')}</b></div>
     </article>`).join('');
   janela.document.open();
   janela.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Fichas comuns</title><style>
@@ -305,7 +305,7 @@ function imprimirFichasComuns(){
   .page{padding:5mm 6mm;width:210mm;height:297mm;overflow:hidden}
   header{font-size:8.5pt;margin-bottom:1.5mm}.fichas{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:48mm;gap:2.5mm}
   .ficha{border:.3mm solid #333;border-radius:1mm;padding:1.2mm;overflow:hidden}
-  .fhead{height:4.5mm;font-size:7.5pt;display:flex;align-items:flex-end}
+  .fhead{height:4.5mm;font-size:7.5pt;display:flex;align-items:flex-end;gap:1.5mm}.nome-linha{flex:1;border-bottom:.3mm solid #333;height:3.6mm}
   .linha{display:grid;grid-template-columns:minmax(0,1fr) 18mm;gap:1mm;align-items:center;height:5.2mm;border-bottom:.2mm solid #ddd;font-size:5.5pt}
   .digitos{display:flex;gap:.5mm}.digitos i{display:block;flex:1;height:3.8mm;border:.3mm solid #444}
   .linha.total{border-bottom:0;font-size:6.5pt}.rodape{display:flex;justify-content:space-between;gap:1mm;margin-top:0.8mm;padding-top:0.8mm;border-top:.2mm solid #bbb;font-size:5pt;white-space:nowrap}

@@ -105,6 +105,7 @@ function renderHistorico(){
         colaboradorIds:[e.colaboradorId],
         tipo:'Entrega',
         cor:'badge-green',
+        autor:e,
         texto:`${c?c.nome:'(removido)'} entregou ${e.quantidade} ${unid} de ${cat?cat.label.split(' (')[0]:'outros materiais'}`,
         extra:e.statusValidacao==='validado'?'Validada':'Pendente',
       };
@@ -115,11 +116,11 @@ function renderHistorico(){
       const texto=t.entreCampanhas
         ?`${o?o.nome:'(removido)'} (${campanhaOrigem?campanhaOrigem.nome:'campanha removida'}) para ${d?d.nome:'(removido)'} (${campanhaDestino?campanhaDestino.nome:'campanha removida'}): ${t.quantidade} de ${nomeCat(catOrigem||catDestino)}`
         :`${o?o.nome:'(removido)'} para ${d?d.nome:'(removido)'}: ${t.quantidade} de ${nomeCat(catOrigem)}`;
-      return {data:t.data,criadoEm:t.criadoEm,colaboradorIds:[t.colaboradorOrigemId||t.colaboradorOrigemNomeId,t.colaboradorDestinoId||t.colaboradorDestinoNomeId].filter(Boolean),tipo:'Transferência',cor:'badge-amber',texto,extra:t.motivo||''};
+      return {data:t.data,criadoEm:t.criadoEm,autor:t,colaboradorIds:[t.colaboradorOrigemId||t.colaboradorOrigemNomeId,t.colaboradorDestinoId||t.colaboradorDestinoNomeId].filter(Boolean),tipo:'Transferência',cor:'badge-amber',texto,extra:t.motivo||''};
     }),
     ...trocasDoMes(campanhaId,mes,ano).filter(t=>!colaboradorId || t.colaboradorId===colaboradorId).map(t=>{
       const c = STATE.colaboradores.find(x=>x.id===t.colaboradorId);
-      return {data:t.data,colaboradorIds:[t.colaboradorId],tipo:'Resgate',cor:'badge-green',texto:`${c?c.nome:'(removido)'} resgatou ${t.cartelasEmitidas||0} item(ns)`,extra:t.quantidadeKits?`${t.quantidadeKits} kit(s)`:''};
+      return {data:t.data,autor:t,colaboradorIds:[t.colaboradorId],tipo:'Resgate',cor:'badge-green',texto:`${c?c.nome:'(removido)'} resgatou ${t.cartelasEmitidas||0} item(ns)`,extra:t.quantidadeKits?`${t.quantidadeKits} kit(s)`:''};
     }),
   ].sort((a,b)=>{
     const timestampA=a.tipo==='Entrega'?normalizarTimestampRegistro(a.criadoEm):null;
@@ -206,7 +207,7 @@ function renderHistorico(){
       ${eventosFiltrados.map(ev=>{
         const dataPrincipal=['Entrega','Transferência','Transferência de saldo'].includes(ev.tipo)?formatarDataHoraRegistro(ev.criadoEm):formatarData(ev.data);
         const dataSecundaria=ev.tipo==='Entrega'?'<div class="small-note">Coleta: '+escapeHtml(formatarData(ev.data))+'</div>':'';
-        return `<tr><td style="white-space:nowrap;"><span>${dataPrincipal}</span>${dataSecundaria}</td><td><span class="badge ${ev.cor}">${ev.tipo}</span></td><td>${escapeHtml(ev.texto)}</td><td>${escapeHtml(ev.extra)}</td></tr>`;
+        return `<tr><td style="white-space:nowrap;"><span>${dataPrincipal}</span>${dataSecundaria}${autorRegistroHtml(ev.autor)}</td><td><span class="badge ${ev.cor}">${ev.tipo}</span></td><td>${escapeHtml(ev.texto)}</td><td>${escapeHtml(ev.extra)}</td></tr>`;
       }).join('')}
     </tbody></table>` : `<div class="table-empty">Nenhuma movimentação neste mês.</div>`}</div></div>
     `}
@@ -666,11 +667,8 @@ function renderConfig(){
 
     </div>
     <div class="settings-panel" data-settings-panel="ajuda" ${abaConfiguracoesAtiva!=='ajuda'?'hidden':''}>
-    <div class="section-title">Ajuda</div>
-    <div class="card">
-      <p class="small-note">Guia rápido para registrar materiais, acompanhar resultados e manter os dados da campanha atualizados.</p>
-      <button class="btn btn-outline" type="button" onclick="abrirAjuda()">Como usar o painel</button>
-    </div>
+    <div class="section-title">Como usar o painel</div>
+    <div class="card help-card">${conteudoAjuda()}</div>
     </div>
     <div class="settings-panel" data-settings-panel="campanhas" ${abaConfiguracoesAtiva!=='campanhas'?'hidden':''}>
     <div class="section-title">Campanhas</div>
@@ -808,7 +806,7 @@ function abrirFormCampanha(id){
   window._materiaisExtrasForm = c ? JSON.parse(JSON.stringify(c.materiaisExtras||[])) : [];
   const trocaCartela = (c && c.trocaCartela) || { ativo:false, nomeItem:'cartela', cartelasPorKit:2, kit:{} };
   const dataInicioValor = c? `${c.anoInicio}-${String(c.mesInicio).padStart(2,'0')}-01` : `${hoje.ano}-${String(hoje.mes).padStart(2,'0')}-01`;
-  const dataFimValor = c && c.anoFim? `${c.anoFim}-${String(c.mesFim).padStart(2,'0')}-01` : '';
+  const dataFimValor = c && c.anoFim? `${c.anoFim}-${String(c.mesFim).padStart(2,'0')}-${String(diaFimCampanha(c)).padStart(2,'0')}` : '';
   abrirModal(`
     <div class="modal-head"><h3>${c?'Editar campanha':'Nova campanha'}</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
     ${c?avisoCampanhaEncerradaHtml(c):''}
@@ -817,14 +815,14 @@ function abrirFormCampanha(id){
       <div class="field"><label>Data de início</label><input type="date" id="cpDataInicio" value="${dataInicioValor}"></div>
       <div class="field"><label>Data de encerramento (opcional)</label><input type="date" id="cpDataFim" value="${dataFimValor}"></div>
     </div>
-    <p class="small-note" style="margin-top:-8px;">O sistema controla as metas por mês, então só o mês e o ano da data escolhida são considerados. Deixe o encerramento em branco para uma campanha em andamento, sem data para acabar.</p>
+    <p class="small-note" style="margin-top:-8px;">As metas são controladas por mês, e o encerramento vale pelo dia escolhido. Encerra em 01/12, no dia seguinte já aparece encerrada. Deixe o encerramento em branco para uma campanha em andamento, sem data para acabar.</p>
     <div class="field"><label>Status</label>
       <select id="cpStatus">
         <option value="planejada" ${c&&statusEfetivoCampanha(c)==='planejada'?'selected':''}>Planejada</option>
         <option value="ativa" ${!c||statusEfetivoCampanha(c)==='ativa'?'selected':''}>Ativa</option>
         <option value="encerrada" ${c&&statusEfetivoCampanha(c)==='encerrada'?'selected':''}>Encerrada</option>
       </select>
-      <p class="small-note" style="margin-top:6px;">Com data de encerramento preenchida, a campanha aparece como encerrada sozinha a partir do mês seguinte ao encerramento, mesmo se o status estiver como ativa.</p>
+      <p class="small-note" style="margin-top:6px;">Com data de encerramento preenchida, a campanha aparece como encerrada sozinha depois dessa data, mesmo se o status estiver como ativa.</p>
     </div>
     <div class="section-title" style="margin:16px 0 8px 0;font-size:13.5px;">Materiais e metas mensais desta campanha</div>
     <p class="small-note" style="margin-top:-4px;">O nome de cada material pode ser personalizado para esta campanha. Desmarque um material do regulamento que não se aplica aqui — ele fica de fora do cálculo desta campanha, sem apagar a definição oficial. Alterar uma meta aqui vale para os próximos meses; meses já registrados mantêm a meta que estava em vigor na época.</p>
@@ -984,9 +982,9 @@ async function salvarCampanha(id){
   if(!nome){ erroEl.textContent='Informe o nome da campanha.'; erroEl.style.display='block'; return; }
   if(!dataInicio){ erroEl.textContent='Informe a data de início.'; erroEl.style.display='block'; return; }
   const mesInicio = +dataInicio.slice(5,7), anoInicio = +dataInicio.slice(0,4);
-  let mesFim=null, anoFim=null;
+  let mesFim=null, anoFim=null, diaFim=null;
   if(dataFim){
-    mesFim = +dataFim.slice(5,7); anoFim = +dataFim.slice(0,4);
+    mesFim = +dataFim.slice(5,7); anoFim = +dataFim.slice(0,4); diaFim = +dataFim.slice(8,10);
     if(anoFim*12+mesFim < anoInicio*12+mesInicio){ erroEl.textContent='A data de encerramento não pode ser antes da data de início.'; erroEl.style.display='block'; return; }
   }
   const metasDefault = {};
@@ -1054,14 +1052,13 @@ async function salvarCampanha(id){
   }
   const campanhaOriginal=id?STATE.campanhas.find(x=>x.id===id):null;
   if(campanhaOriginal && !confirmarEdicaoCampanhaEncerrada(campanhaOriginal,'salvar as alterações desta campanha')) return;
-  const atualSalvar=mesAnoAtual();
-  const statusFinal=(anoFim!==null && anoFim*12+mesFim < atualSalvar.ano*12+atualSalvar.mes) ? 'encerrada' : status;
+  const statusFinal=statusEfetivoCampanha({status,mesFim,anoFim,diaFim});
   const campanhasAnteriores=JSON.parse(JSON.stringify(STATE.campanhas));
   if(id){
     const c = STATE.campanhas.find(x=>x.id===id);
-    Object.assign(c, {nome, mesInicio, anoInicio, mesFim, anoFim, status:statusFinal, metasDefault, nomesPersonalizados, materiaisExtras, categoriasDesativadas, trocaCartela});
+    Object.assign(c, {nome, mesInicio, anoInicio, mesFim, anoFim, diaFim, status:statusFinal, metasDefault, nomesPersonalizados, materiaisExtras, categoriasDesativadas, trocaCartela});
   } else {
-    STATE.campanhas.push({ id:uid(), nome, mesInicio, anoInicio, mesFim, anoFim, status:statusFinal, metasDefault, metasHistorico:{}, nomesPersonalizados, materiaisExtras, categoriasDesativadas, trocaCartela });
+    STATE.campanhas.push({ id:uid(), nome, mesInicio, anoInicio, mesFim, anoFim, diaFim, status:statusFinal, metasDefault, metasHistorico:{}, nomesPersonalizados, materiaisExtras, categoriasDesativadas, trocaCartela });
   }
   if(!await salvarCampanhas()){
     STATE.campanhas=campanhasAnteriores;
@@ -1125,8 +1122,8 @@ function renderTabelaCampanhas(){
         <tr>
           <td style="font-weight:700;">${escapeHtml(c.nome)}</td>
           <td>${nomeMes(c.mesInicio)}/${c.anoInicio}</td>
-          <td>${c.anoFim? nomeMes(c.mesFim)+'/'+c.anoFim : 'Em andamento'}</td>
-          <td>${statusEfetivoCampanha(c)==='ativa'?'<span class="badge badge-green">Ativa</span>':statusEfetivoCampanha(c)==='encerrada'?'<span class="badge badge-grey">Encerrada</span>':'<span class="badge badge-amber">Planejada</span>'}</td>
+          <td>${c.anoFim? String(diaFimCampanha(c)).padStart(2,'0')+'/'+String(c.mesFim).padStart(2,'0')+'/'+c.anoFim : 'Em andamento'}</td>
+          <td>${statusEfetivoCampanha(c)==='ativa'?'<span class="badge badge-green">Ativa</span>':statusEfetivoCampanha(c)==='encerrada'?'<span class="badge badge-red">Encerrada</span>':'<span class="badge badge-amber">Planejada</span>'}</td>
           <td style="text-align:right;white-space:nowrap;">
             <button class="btn btn-ghost btn-sm" onclick="abrirFormCampanha('${c.id}')">${icon('edit',16)}</button>
             <button class="btn btn-ghost btn-sm" onclick="confirmarExcluirCampanha('${c.id}')" style="color:var(--vermelho);">${icon('trash',16)}</button>
@@ -2158,6 +2155,7 @@ function carregarRankingsPublicos(completo=false){
         campanhaStatus:data.campanhaStatus,
         campanhaMesFim:data.campanhaMesFim??null,
         campanhaAnoFim:data.campanhaAnoFim??null,
+        campanhaDiaFim:data.campanhaDiaFim??null,
         mes:data.mes,
         ano:data.ano,
         atualizadoEm:data.atualizadoEm,

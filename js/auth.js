@@ -323,12 +323,14 @@ async function sincronizarRankingsPublicos(){
         const campanhaStatus=statusEfetivoCampanha(campanha);
         const campanhaMesFim=periodoFimCampanha(campanha)!==null?Number(campanha.mesFim):null;
         const campanhaAnoFim=periodoFimCampanha(campanha)!==null?Number(campanha.anoFim):null;
+        const campanhaDiaFim=periodoFimCampanha(campanha)!==null?diaFimCampanha(campanha):null;
         const solicitacoesPermitidas=campanhaStatus==='ativa'
           && dataDentroDaCampanha(campanha.id,dataCivilHojeISO()).ok;
         if(anterior && anterior.campanhaNome===campanha.nome
           && anterior.campanhaStatus===campanhaStatus
           && (anterior.campanhaMesFim??null)===campanhaMesFim
           && (anterior.campanhaAnoFim??null)===campanhaAnoFim
+          && (anterior.campanhaDiaFim??null)===campanhaDiaFim
           && anterior.temDados===temDados
           && serializarEstavel(anterior.participantes)===serializarEstavel(participantes)
           && serializarEstavel(anterior.materiais)===serializarEstavel(materiais)
@@ -340,6 +342,7 @@ async function sincronizarRankingsPublicos(){
           campanhaStatus,
           campanhaMesFim,
           campanhaAnoFim,
+          campanhaDiaFim,
           mes,
           ano,
           atualizadoEm:new Date().toISOString(),
@@ -369,24 +372,23 @@ async function sincronizarRankingsPublicos(){
   }
 }
 
-function abrirAjuda(){
-  abrirModal(`
-    <div class="modal-head"><h3>Como usar o painel</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
-    <div class="help-guide-scroll">
+function conteudoAjuda(){
+  return `
+    <div class="help-page">
     <p class="help-guide-intro">Um guia rápido para registrar materiais, acompanhar resultados e manter os dados da campanha atualizados. As opções disponíveis podem variar conforme seu perfil de acesso.</p>
     <section class="help-guide-section">
       <h4 class="help-guide-section-title">Rotina da campanha</h4>
       <div class="help-guide-list">
-        <article class="help-guide-item"><b>Escolha a campanha e o período</b><p>Use o seletor no topo para trocar de campanha. No Painel geral e nas telas de acompanhamento, escolha o mês e o ano que deseja consultar.</p></article>
+        <article class="help-guide-item"><b>Escolha a campanha e o período</b><p>Use o seletor no topo para trocar de campanha. No Painel e nas telas de acompanhamento, escolha o mês e o ano que deseja consultar.</p></article>
         <article class="help-guide-item"><b>Cadastre os colaboradores</b><p>Em Colaboradores, cadastre cada participante e mantenha a situação atualizada. Se disponível, importe vários nomes de uma planilha.</p></article>
         <article class="help-guide-item"><b>Registre e confira as entregas</b><p>Em Entregas, informe o colaborador, o material, a quantidade e a unidade. Entregas pendentes ainda não entram nos saldos nem no ranking; valide-as após conferir os materiais recebidos.</p></article>
-        <article class="help-guide-item"><b>Registre transferências</b><p>Na tela Entregas, use Transferir material para mover saldo entre colaboradores ou categorias. Confira origem, destino e quantidade antes de salvar.</p></article>
+        <article class="help-guide-item"><b>Registre transferências</b><p>Na tela Entregas, use Transferir para mover saldo entre colaboradores ou categorias. Confira origem, destino e quantidade antes de salvar.</p></article>
       </div>
     </section>
     <section class="help-guide-section">
       <h4 class="help-guide-section-title">Rankings e saldos</h4>
       <div class="help-guide-list">
-        <article class="help-guide-item"><b>Entenda a pontuação</b><p>O Ranking mensal ordena os colaboradores pela média do cumprimento das categorias. Para a pontuação, cada categoria conta no máximo 100%; os detalhes mostram o percentual real, inclusive resultados acima da meta.</p></article>
+        <article class="help-guide-item"><b>Entenda a pontuação</b><p>O Ranking ordena os colaboradores pela média do cumprimento das categorias. Para a pontuação, cada categoria conta no máximo 100%; os detalhes mostram o percentual real, inclusive resultados acima da meta.</p></article>
         <article class="help-guide-item"><b>Acompanhe os excedentes</b><p>Quando a quantidade supera a meta, o excedente segue para o mês seguinte na mesma categoria. Os indicadores de saldo anterior e seguinte ajudam a identificar esses valores nos detalhes.</p></article>
         <article class="help-guide-item"><b>Confira a página pública</b><p>O ranking público é atualizado quando um administrador ou operador salva alterações. Os visitantes podem consultar campanha, período e detalhes; os pedidos públicos de troca só mudam os saldos após aprovação de um administrador.</p></article>
         <article class="help-guide-item"><b>Compartilhe o ranking</b><p>Na tela Ranking, escolha o resumo do Top 3 ou a classificação completa, revise a mensagem e então compartilhe pelo WhatsApp.</p></article>
@@ -400,10 +402,19 @@ function abrirAjuda(){
         <article class="help-guide-item"><b>Aviso de manutenção</b><p>Em Configurações, um administrador pode ativar ou desativar temporariamente o aviso exibido na página pública.</p></article>
       </div>
     </section>
+    <section class="help-guide-section">
+      <h4 class="help-guide-section-title">Privacidade e termos</h4>
+      <div class="help-guide-list">
+        <article class="help-guide-item"><b>Seus dados no Reciclapac</b><p>O uso do painel segue a <a href="privacidade.html" target="_blank" rel="noopener noreferrer">Política de Privacidade</a> e os <a href="termos.html" target="_blank" rel="noopener noreferrer">Termos de Uso</a> do Reciclapac. Neles você encontra quais dados são guardados, quem pode ver o ranking público e as responsabilidades de quem usa o sistema.</p></article>
+      </div>
+    </section>
     </div>
-  `,true,'help-guide');
+  `;
 }
-window.abrirAjuda = abrirAjuda;
+function abrirAjuda(){
+  abrirModal('<div class="modal-head"><h3>Como usar o painel</h3><button class="modal-close" onclick="fecharModal()">'+icon('x')+'</button></div><div class="help-guide-scroll">'+conteudoAjuda()+'</div>',true,'help-guide');
+}
+window.abrirAjuda = abrirAjuda; window.conteudoAjuda = conteudoAjuda;
 
 /* =========================================================
    DASHBOARD
@@ -782,7 +793,6 @@ function renderEntregas(){
       <div class="toolbar-right">
         ${STATE.entregasSecao==='entregas'?'<button class="btn btn-outline" onclick="abrirMenuFichas()">'+icon('registro')+'Fichas</button>':''}
         ${['entregas','excedentes'].includes(STATE.entregasSecao)?'<button class="btn btn-outline" onclick="abrirFormTransferencia()">'+icon('ranking')+'Transferir</button>':''}
-        ${STATE.entregasSecao==='entregas'?'<button class="btn btn-outline" onclick="abrirRegistroExpress()">'+icon('plus')+'Novo express</button>':''}
         ${STATE.entregasSecao==='entregas'?'<button class="btn btn-primary" onclick="abrirFormEntrega()">'+icon('plus')+'Nova entrega</button>':''}
       </div>` : ''}
     </div>
@@ -823,15 +833,16 @@ window.mudarSecaoEntregas=mudarSecaoEntregas;
 function abrirRegistroExpress(aba){
   if(!podeEditarDados()) return;
   REGISTRO_EXPRESS_ABA = aba==='emitir' && STATE.isAdmin ? 'emitir' : 'registrar';
-  abrirModal('<div class="modal-head"><h3>Registro express</h3><button class="modal-close" onclick="fecharModal()">'+icon('x')+'</button></div><div id="expressModalCorpo">'+renderRegistroExpress()+'</div>', true);
+  abrirModal('<div class="modal-head"><h3>Registro rápido</h3><button class="modal-close" onclick="fecharModal()">'+icon('x')+'</button></div><div id="expressModalCorpo">'+renderRegistroExpress()+'</div>', true);
   window.__expressModalAberto=true;
 }
 function abrirMenuFichas(){
   abrirModal(`<div class="modal-head"><h3>Fichas</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
     <div style="display:flex;flex-direction:column;gap:8px;">
+      <button class="btn btn-outline btn-block" style="justify-content:flex-start" onclick="abrirRegistroExpress('registrar')">Registro rápido de ficha com ID</button>
       ${STATE.isAdmin?'<button class="btn btn-outline btn-block" style="justify-content:flex-start" onclick="abrirRegistroExpress(\'emitir\')">Emitir fichas com ID</button>':''}
       <button class="btn btn-outline btn-block" style="justify-content:flex-start" onclick="fecharModal();imprimirFichasComuns()">Imprimir fichas comuns</button>
-      <p class="small-note" style="margin:4px 2px 0;">Fichas comuns não têm ID nem registro no sistema. Preencha à mão e registre cada material em Entregas. Fichas com ID são lançadas pelo Novo express.</p>
+      <p class="small-note" style="margin:4px 2px 0;">Fichas comuns não têm ID nem registro no sistema. Preencha à mão e registre cada material em Entregas. Fichas com ID são lançadas pelo Registro rápido.</p>
     </div>`);
 }
 window.abrirRegistroExpress=abrirRegistroExpress; window.abrirMenuFichas=abrirMenuFichas;
@@ -858,7 +869,7 @@ function renderTabelaEntregas(){
             const unidLabel = e.tipo==='latinhas'? (e.unidade==='kg'?'kg':'unid.') : (cat?cat.unidade.replace('unidades','unid.'):'');
             const rotuloData = 'Coleta';
             return `<tr>
-              <td><span>${formatarDataHoraRegistro(e.criadoEm)}</span><div class="small-note">${rotuloData}: ${formatarData(e.data)}</div></td>
+              <td><span>${formatarDataHoraRegistro(e.criadoEm)}</span><div class="small-note">${rotuloData}: ${formatarData(e.data)}</div>${autorRegistroHtml(e)}</td>
               <td style="font-weight:700;">${escapeHtml(c?c.nome:'(removido)')}</td>
               <td>${cat? escapeHtml(cat.label.split(' (')[0]) : 'Outros materiais'}${e.fichaId?`<div class="small-note">Ficha ${escapeHtml(e.fichaId)}</div>`:''}</td>
               <td>${e.quantidade} ${unidLabel}</td>
@@ -907,7 +918,7 @@ function renderTabelaTransferencias(mes,ano){
         const campanhaOutra = t.entreCampanhas?campanhaPorId(t.campanhaDestinoId||t.campanhaOrigemId):null;
         const etiquetaCampanha = campanhaOutra?`<br><span class="badge">${t.campanhaDestinoId?'Enviado para':'Recebido de'}: ${escapeHtml(campanhaOutra.nome)}</span>`:'';
         return `<tr>
-          <td>${formatarData(t.data)}${normalizarTimestampRegistro(t.criadoEm)!==null?`<div class="small-note"><span style="display:inline-block;white-space:nowrap;">Horário ${new Date(normalizarTimestampRegistro(t.criadoEm)).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}</span></div>`:''}</td>
+          <td>${formatarData(t.data)}${normalizarTimestampRegistro(t.criadoEm)!==null?`<div class="small-note"><span style="display:inline-block;white-space:nowrap;">Horário ${new Date(normalizarTimestampRegistro(t.criadoEm)).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})}</span></div>`:''}${autorRegistroHtml(t)}</td>
           <td>${escapeHtml(origem?origem.nome:'(removido)')} <span class="small-note">— ${catOrigem?escapeHtml(catOrigem.label.split(' (')[0]):''}</span>${t.campanhaOrigemId?etiquetaCampanha:''}</td>
           <td>${escapeHtml(destino?destino.nome:'(removido)')} <span class="small-note">— ${catDestino?escapeHtml(catDestino.label.split(' (')[0]):''}</span>${t.campanhaDestinoId?etiquetaCampanha:''}</td>
           <td class="table-cell-center">${t.quantidade}</td>

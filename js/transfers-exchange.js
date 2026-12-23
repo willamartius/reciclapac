@@ -483,7 +483,7 @@ function renderTabelaTrocas(){
       ${lista.map(t=>{
         const c = STATE.colaboradores.find(x=>x.id===t.colaboradorId);
         return `<tr>
-          <td>${formatarData(t.data)}</td>
+          <td>${formatarData(t.data)}${autorRegistroHtml(t)}</td>
           <td style="font-weight:700;">${escapeHtml(c?c.nome:'(removido)')}</td>
           <td class="table-cell-center">${t.quantidadeKits}</td>
           <td class="table-cell-center"><span class="badge badge-green">${t.cartelasEmitidas}</span></td>

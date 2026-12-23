@@ -66,7 +66,7 @@ test('ajuda fica nas configurações e express dentro de entregas', () => {
   const main = read('js/main.js');
   assert.doesNotMatch(views, /nav-group">Ajuda/);
   assert.match(main, /data-settings-tab="ajuda"/);
-  assert.match(auth, /Novo express/);
+  assert.match(auth, /Registro rápido/);
   assert.match(auth, /Nova entrega/);
   assert.match(auth, /abrirMenuFichas/);
   assert.doesNotMatch(auth, /Fichas comuns para preenchimento manual<\/b>/);
@@ -79,4 +79,32 @@ test('notificação de troca adapta singular e plural do material', () => {
   assert.match(views, /nomeMaterialPorQuantidade\(nomeMaterialDestino,pedido\.quantidadeDestino\)/);
   assert.match(views, /'latinha':'latinhas'/);
   assert.match(views, /'cartela de ovos':'cartelas de ovos'/);
+});
+
+test('ajuda é página nas configurações com privacidade e termos', () => {
+  const auth = read('js/auth.js');
+  const main = read('js/main.js');
+  assert.match(auth, /function conteudoAjuda/);
+  assert.match(auth, /href="privacidade\.html"/);
+  assert.match(auth, /href="termos\.html"/);
+  assert.match(main, /conteudoAjuda\(\)/);
+  assert.doesNotMatch(main, /onclick="abrirAjuda\(\)">Como usar o painel/);
+});
+
+test('autoria discreta carimbada só no registro alterado', () => {
+  const core = read('js/core.js');
+  const auth = read('js/auth.js');
+  const main = read('js/main.js');
+  assert.match(core, /registradoPorNome/);
+  assert.match(core, /function autorRegistroHtml/);
+  assert.match(auth, /autorRegistroHtml\(e\)/);
+  assert.match(auth, /autorRegistroHtml\(t\)/);
+  assert.match(main, /autorRegistroHtml\(ev\.autor\)/);
+});
+
+test('ficha comum impressa tem nome e número no rodapé', () => {
+  const fichas = read('js/fichas.js');
+  assert.match(fichas, /Nome:<\/span><span class="nome-linha">/);
+  assert.match(fichas, /nº \$\{String\(i\+1\)/);
+  assert.doesNotMatch(fichas, /Ficha comum \$\{String/);
 });
