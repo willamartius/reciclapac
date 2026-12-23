@@ -780,18 +780,12 @@ function renderEntregas(){
       </div>
       ${podeEditarDados()? `
       <div class="toolbar-right">
-        ${['entregas','excedentes'].includes(STATE.entregasSecao)?'<button class="btn btn-outline" onclick="abrirFormTransferencia()">'+icon('ranking')+'Transferir material</button>':''}
+        ${STATE.entregasSecao==='entregas'?'<button class="btn btn-outline" onclick="abrirMenuFichas()">'+icon('registro')+'Fichas</button>':''}
+        ${['entregas','excedentes'].includes(STATE.entregasSecao)?'<button class="btn btn-outline" onclick="abrirFormTransferencia()">'+icon('ranking')+'Transferir</button>':''}
+        ${STATE.entregasSecao==='entregas'?'<button class="btn btn-outline" onclick="abrirRegistroExpress()">'+icon('plus')+'Novo express</button>':''}
         ${STATE.entregasSecao==='entregas'?'<button class="btn btn-primary" onclick="abrirFormEntrega()">'+icon('plus')+'Nova entrega</button>':''}
       </div>` : ''}
     </div>
-    ${STATE.entregasSecao==='entregas' && podeEditarDados()?`
-      <div class="card">
-        <div class="toolbar">
-          <div><b>Fichas comuns para preenchimento manual</b><p class="small-note">Sem ID e sem registro no sistema. Preencha a ficha à mão e registre cada material individualmente em Entregas.</p></div>
-          <button class="btn btn-outline" type="button" onclick="imprimirFichasComuns()">Imprimir fichas comuns</button>
-        </div>
-      </div>
-    `:''}
     <div class="section-tabs" role="tablist" aria-label="Seção de registros">
       <button type="button" role="tab" aria-selected="${STATE.entregasSecao==='entregas'}" class="${STATE.entregasSecao==='entregas'?'active':''}" onclick="mudarSecaoEntregas('entregas')">Entregas</button>
       <button type="button" role="tab" aria-selected="${STATE.entregasSecao==='excedentes'}" class="${STATE.entregasSecao==='excedentes'?'active':''}" onclick="mudarSecaoEntregas('excedentes')">Excedentes</button>
@@ -826,6 +820,21 @@ function mudarSecaoEntregas(secao){
   renderApp();
 }
 window.mudarSecaoEntregas=mudarSecaoEntregas;
+function abrirRegistroExpress(aba){
+  if(!podeEditarDados()) return;
+  REGISTRO_EXPRESS_ABA = aba==='emitir' && STATE.isAdmin ? 'emitir' : 'registrar';
+  abrirModal('<div class="modal-head"><h3>Registro express</h3><button class="modal-close" onclick="fecharModal()">'+icon('x')+'</button></div><div id="expressModalCorpo">'+renderRegistroExpress()+'</div>', true);
+  window.__expressModalAberto=true;
+}
+function abrirMenuFichas(){
+  abrirModal(`<div class="modal-head"><h3>Fichas</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      ${STATE.isAdmin?'<button class="btn btn-outline btn-block" style="justify-content:flex-start" onclick="abrirRegistroExpress(\'emitir\')">Emitir fichas com ID</button>':''}
+      <button class="btn btn-outline btn-block" style="justify-content:flex-start" onclick="fecharModal();imprimirFichasComuns()">Imprimir fichas comuns</button>
+      <p class="small-note" style="margin:4px 2px 0;">Fichas comuns não têm ID nem registro no sistema. Preencha à mão e registre cada material em Entregas. Fichas com ID são lançadas pelo Novo express.</p>
+    </div>`);
+}
+window.abrirRegistroExpress=abrirRegistroExpress; window.abrirMenuFichas=abrirMenuFichas;
 function renderTabelaEntregas(){
   const wrap = document.getElementById('tabelaEntregasWrap');
   const campanhaId = STATE.campanhaSelecionadaId;

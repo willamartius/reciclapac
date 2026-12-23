@@ -67,15 +67,20 @@ test('painel e página pública usam o mesmo renderizador de detalhes de kits', 
   assert.ok(read('js/auth.js').includes('montarResumoKitColaborador('));
 });
 
-test('emissão de fichas fica dentro do Registro express e não na navegação separada', () => {
+test('registro express e fichas ficam dentro de Entregas, fora da navegação', () => {
   const views = read('js/views.js');
   const registro = read('js/registro-express.js');
+  const auth = read('js/auth.js');
+  const main = read('js/main.js');
 
   assert.match(views, /\[\.\.\.NAV_ITEMS_BASE, NAV_ITEM_TRASH, NAV_ITEM_CONFIG\]/);
   assert.doesNotMatch(views, /NAV_ITEMS_BASE\.slice\(0, 4\), NAV_ITEM_FOLHAS/);
   assert.doesNotMatch(views, /folhas: renderFolhaEntrega/);
-  assert.match(views, /label:'Registro express'/);
+  assert.doesNotMatch(views, /label:'Registro express'/);
   assert.doesNotMatch(views, /label:'Emissão de fichas'|NAV_ITEM_FOLHAS/);
+  assert.match(auth, /Novo express/);
+  assert.match(auth, /abrirMenuFichas/);
+  assert.match(auth, /expressModalCorpo/);
   assert.match(registro, /registro-express-emissao/);
   assert.match(registro, /\$\{renderFolhaEntrega\(\)\}/);
   assert.match(registro, /registroExpressTabRegistrar/);
@@ -149,13 +154,13 @@ test('ações da seção Entregas são exibidas apenas nos contextos corresponde
   assert.match(main, /data-settings-tab="manutencao"[^>]*>Sistema<\/button>/);
 });
 
-test('histórico padroniza registro e coleta; navegação usa Registro express', () => {
+test('histórico padroniza registro e coleta; express abre de Entregas', () => {
   const main = read('js/main.js');
   const auth = read('js/auth.js');
   const views = read('js/views.js');
   assert.match(main, /dataPrincipal=\['Entrega','Transferência','Transferência de saldo'\]\.includes\(ev\.tipo\)\?formatarDataHoraRegistro\(ev\.criadoEm\)/);
   assert.ok(main.includes('<th>Registro no sistema</th><th>Tipo</th><th>Detalhe</th><th>Obs.</th>'));
-  assert.match(views, /label:'Registro express'/);
+  assert.doesNotMatch(views, /label:'Registro express'/);
   assert.ok(read('js/registro-express.js').includes('<h1>Registro express</h1>'));
   assert.match(main, /Coleta:/);
   assert.match(main, /dataSecundaria=ev\.tipo==='Entrega'\?'<div class="small-note">Coleta: /);

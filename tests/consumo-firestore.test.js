@@ -58,3 +58,25 @@ test('menu agrupado com nomes curtos e rotina primeiro', () => {
   assert.match(views, /label:'Lixeira'/);
   assert.ok(views.indexOf("key:'entregas'") < views.indexOf("key:'ranking'"));
 });
+
+
+test('ajuda fica nas configurações e express dentro de entregas', () => {
+  const views = read('js/views.js');
+  const auth = read('js/auth.js');
+  const main = read('js/main.js');
+  assert.doesNotMatch(views, /nav-group">Ajuda/);
+  assert.match(main, /data-settings-tab="ajuda"/);
+  assert.match(auth, /Novo express/);
+  assert.match(auth, /Nova entrega/);
+  assert.match(auth, /abrirMenuFichas/);
+  assert.doesNotMatch(auth, /Fichas comuns para preenchimento manual<\/b>/);
+});
+
+test('notificação de troca adapta singular e plural do material', () => {
+  const views = read('js/views.js');
+  assert.match(views, /function nomeMaterialPorQuantidade/);
+  assert.match(views, /nomeMaterialPorQuantidade\(nomeMaterialOrigem,pedido\.quantidadeOrigem\)/);
+  assert.match(views, /nomeMaterialPorQuantidade\(nomeMaterialDestino,pedido\.quantidadeDestino\)/);
+  assert.match(views, /'latinha':'latinhas'/);
+  assert.match(views, /'cartela de ovos':'cartelas de ovos'/);
+});

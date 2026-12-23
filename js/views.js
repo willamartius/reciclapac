@@ -31,7 +31,6 @@ function icon(name,size=18){ return `<svg width="${size}" height="${size}" viewB
 const NAV_ITEMS_BASE = [
   {key:'dashboard', label:'Painel', icon:'dashboard', grupo:'Rotina'},
   {key:'entregas', label:'Entregas', icon:'entregas', grupo:'Rotina'},
-  {key:'registro-express', label:'Registro express', icon:'registro', grupo:'Rotina'},
   {key:'colaboradores', label:'Colaboradores', icon:'colaboradores', grupo:'Rotina'},
   {key:'ranking', label:'Ranking', icon:'ranking', grupo:'Acompanhamento'},
   {key:'historico', label:'Histórico', icon:'historico', grupo:'Acompanhamento'},
@@ -44,6 +43,30 @@ function navItemsVisiveis(){
     ? [...NAV_ITEMS_BASE, NAV_ITEM_TRASH, NAV_ITEM_CONFIG]
     : NAV_ITEMS_BASE.filter(n=>n.key!=='relatorios');
   return itens;
+}
+function nomeMaterialPorQuantidade(nome, quantidade){
+  const texto=String(nome||'').trim();
+  const pares={
+    'latinha':'latinhas','garrafa pet':'garrafas pet','embalagem plástica':'embalagens plásticas',
+    'caixa de papelão':'caixas de papelão','lata':'latas','latas em geral':'latas em geral',
+    'cartela de ovos':'cartelas de ovos','cartela':'cartelas',
+  };
+  const minusculo=texto.toLocaleLowerCase('pt-BR');
+  const capitalizar=v=>v.charAt(0).toLocaleUpperCase('pt-BR')+v.slice(1);
+  if(quantidade===1){
+    const singular=Object.keys(pares).find(k=>pares[k]===minusculo);
+    if(singular) return capitalizar(singular);
+    return texto.replace(/s(?=\s|$)/i,'');
+  }
+  if(pares[minusculo]) return capitalizar(pares[minusculo]);
+  if(/s$/i.test(texto)) return texto;
+  return texto.replace(/^(\S+)(.*)$/, (m,primeira,resto)=>{
+    let plural=primeira;
+    if(/gem$/i.test(primeira)) plural=primeira.replace(/gem$/i,'gens');
+    else if(/[aeiouáéíóúâêôãõ]$/i.test(primeira)) plural=primeira+'s';
+    else if(/r$/i.test(primeira)) plural=primeira+'es';
+    return plural+resto;
+  });
 }
 function renderBotaoNotificacoesTroca(){
   const quantidade=STATE.solicitacoesTrocaPublicas.length;
@@ -71,7 +94,7 @@ function conteudoNotificacoesTroca(){
       const nomeMaterialDestino=materialDestino?materialDestino.label.split(' (')[0]:pedido.materialDestinoNome;
       const ocupado=STATE.solicitacaoTrocaBusyId===pedido.id;
       return `<article class="swap-request-card">
-        <p><b>${escapeHtml(nomeOrigem)}</b> oferece <b>${pedido.quantidadeOrigem.toLocaleString('pt-BR')} ${escapeHtml(nomeMaterialOrigem)}</b> para <b>${escapeHtml(nomeDestino)}</b> em troca de <b>${pedido.quantidadeDestino.toLocaleString('pt-BR')} ${escapeHtml(nomeMaterialDestino)}</b>.</p>
+        <p><b>${escapeHtml(nomeOrigem)}</b> oferece <b>${pedido.quantidadeOrigem.toLocaleString('pt-BR')} ${escapeHtml(nomeMaterialPorQuantidade(nomeMaterialOrigem,pedido.quantidadeOrigem))}</b> para <b>${escapeHtml(nomeDestino)}</b> em troca de <b>${pedido.quantidadeDestino.toLocaleString('pt-BR')} ${escapeHtml(nomeMaterialPorQuantidade(nomeMaterialDestino,pedido.quantidadeDestino))}</b>.</p>
         <p class="small-note">${escapeHtml(pedido.campanhaNome)}${seloEncerrada} · Pedido enviado ${escapeHtml(data)}</p>
         <p class="small-note">Os nomes foram selecionados sem autenticação. Confirme a troca com os colaboradores antes de aprovar.</p>
         <div class="swap-request-actions">
@@ -1037,8 +1060,7 @@ function renderApp(){
       </div>
       <div class="nav">
         ${navItems.map((n,i)=>`${i===0||navItems[i-1].grupo!==n.grupo?`<div class="nav-group">${n.grupo}</div>`:''}<button data-view="${n.key}" class="${n.key===STATE.view?'active':''}" onclick="irPara('${n.key}')">${icon(n.icon)}${n.label}</button>`).join('')}
-        <div class="nav-group">Ajuda</div>
-        <button class="nav-help" type="button" onclick="abrirAjuda()">${icon('help')}Como usar</button>
+
       </div>
       <div class="sidebar-foot">
         <div class="admin-pill">
@@ -1068,7 +1090,7 @@ function renderApp(){
     <div class="bottomnav">
       <div class="bottomnav-row">
         ${navItems.slice(0,4).map(n=>`<button class="${n.key===STATE.view?'active':''}" onclick="irPara('${n.key}')">${icon(n.icon,20)}<span>${n.label.split(' ')[0]}</span></button>`).join('')}
-        <button class="${['historico','relatorios','lixeira','config','registro-express'].includes(STATE.view)?'active':''}" onclick="abrirMaisSheet()">${icon('more',20)}<span>Mais</span></button>
+        <button class="${['historico','relatorios','lixeira','config'].includes(STATE.view)?'active':''}" onclick="abrirMaisSheet()">${icon('more',20)}<span>Mais</span></button>
       </div>
     </div>
   `;
@@ -1082,7 +1104,7 @@ function renderApp(){
     const bottomButtons = app.querySelectorAll('.bottomnav button');
     bottomButtons.forEach((button, index) => {
       const keys = navItems.slice(0,4).map(n=>n.key);
-      const extraActive = ['historico','relatorios','lixeira','config','registro-express'].includes(STATE.view);
+      const extraActive = ['historico','relatorios','lixeira','config'].includes(STATE.view);
       button.classList.toggle('active', index < 4 ? keys[index] === STATE.view : extraActive);
     });
   }
@@ -1105,10 +1127,14 @@ function renderApp(){
   if(STATE.view==='colaboradores') renderTabelaColaboradores();
   if(STATE.view==='entregas') renderTabelaEntregas();
   if(STATE.view==='config' && STATE.isAdmin) renderTabelaCampanhas();
+  if(window.__expressModalAberto){
+    const corpo=document.getElementById('expressModalCorpo');
+    if(corpo) corpo.innerHTML=renderRegistroExpress();
+  }
 }
 
 function abrirMaisSheet(){
-  const extras = STATE.isAdmin? ['registro-express','historico','relatorios','lixeira','config'] : ['historico','registro-express'];
+  const extras = STATE.isAdmin? ['historico','relatorios','lixeira','config'] : ['historico'];
   abrirModal(`
     <div class="modal-head"><h3>Mais opções</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
     <div style="display:flex;flex-direction:column;gap:8px;">
@@ -1150,6 +1176,7 @@ function abrirModal(innerHtml, wide, modalClass=''){
   aprimorarSeletoresNativos(wrap);
 }
 function fecharModal(){
+  window.__expressModalAberto=false;
   const m=document.getElementById('modalOverlay');
   if(m) m.remove();
   if(modalScrollY!==null && !document.getElementById('modalOverlay')){

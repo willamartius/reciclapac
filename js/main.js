@@ -652,6 +652,7 @@ function renderConfig(){
       <button type="button" class="settings-tab ${abaConfiguracoesAtiva==='campanhas'?'is-active':''}" role="tab" aria-selected="${abaConfiguracoesAtiva==='campanhas'?'true':'false'}" data-settings-tab="campanhas" onclick="selecionarAbaConfiguracoes('campanhas')">Campanhas</button>
       <button type="button" class="settings-tab ${abaConfiguracoesAtiva==='backup'?'is-active':''}" role="tab" aria-selected="${abaConfiguracoesAtiva==='backup'?'true':'false'}" data-settings-tab="backup" onclick="selecionarAbaConfiguracoes('backup')">Backup</button>
       <button type="button" class="settings-tab ${abaConfiguracoesAtiva==='manutencao'?'is-active':''}" role="tab" aria-selected="${abaConfiguracoesAtiva==='manutencao'?'true':'false'}" data-settings-tab="manutencao" onclick="selecionarAbaConfiguracoes('manutencao')">Sistema</button>
+      <button type="button" class="settings-tab ${abaConfiguracoesAtiva==='ajuda'?'is-active':''}" role="tab" aria-selected="${abaConfiguracoesAtiva==='ajuda'?'true':'false'}" data-settings-tab="ajuda" onclick="selecionarAbaConfiguracoes('ajuda')">Ajuda</button>
     </div>
     <div class="settings-panel" data-settings-panel="perfil" ${abaConfiguracoesAtiva!=='perfil'?'hidden':''}>
     <div class="section-title">Meu perfil</div>
@@ -663,6 +664,13 @@ function renderConfig(){
       </form>
     </div>
 
+    </div>
+    <div class="settings-panel" data-settings-panel="ajuda" ${abaConfiguracoesAtiva!=='ajuda'?'hidden':''}>
+    <div class="section-title">Ajuda</div>
+    <div class="card">
+      <p class="small-note">Guia rápido para registrar materiais, acompanhar resultados e manter os dados da campanha atualizados.</p>
+      <button class="btn btn-outline" type="button" onclick="abrirAjuda()">Como usar o painel</button>
+    </div>
     </div>
     <div class="settings-panel" data-settings-panel="campanhas" ${abaConfiguracoesAtiva!=='campanhas'?'hidden':''}>
     <div class="section-title">Campanhas</div>
@@ -2192,7 +2200,7 @@ let abaConfiguracoesAtiva='perfil';
 function selecionarAbaConfiguracoes(aba){
   const raiz=document.querySelector('#viewContent .settings-tabs');
   if(!raiz)return;
-  const permitidas=['perfil','campanhas','backup','manutencao'];
+  const permitidas=['perfil','campanhas','backup','manutencao','ajuda'];
   abaConfiguracoesAtiva=permitidas.includes(aba)?aba:'perfil';
   const ativa=abaConfiguracoesAtiva;
   document.querySelectorAll('#viewContent [data-settings-panel]').forEach(p=>{p.hidden=p.dataset.settingsPanel!==ativa;});
