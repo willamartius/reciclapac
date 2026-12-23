@@ -1256,3 +1256,20 @@ th,td{padding:8px 10px;}
 .cal-meses{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;}
 .cal-mes{min-height:46px;border:0;border-radius:12px;background:#F4F7F4;font-weight:700;font-size:13px;text-transform:capitalize;cursor:pointer;color:var(--text);}
 .cal-mes:hover{background:var(--verde-100);}
+
+@media(max-width:640px){
+  .modal-public-details{padding:16px 12px;}
+  .modal-public-details h3{font-size:19px;line-height:1.25;}
+  .material-detail-table{font-size:12px;}
+  .material-detail-table th{font-size:10px;letter-spacing:.02em;padding:7px 3px;white-space:normal;}
+  .material-detail-table td{padding:8px 3px;overflow-wrap:normal;}
+  .material-detail-table th:nth-child(1){width:27%;}
+  .material-detail-table th:nth-child(2){width:17%;}
+  .material-detail-table th:nth-child(3){width:19%;}
+  .material-detail-table th:nth-child(4){width:18%;}
+  .material-detail-table th:nth-child(5){width:19%;}
+  .material-detail-table td:first-child{overflow-wrap:normal;hyphens:none;line-height:1.3;}
+  .material-quantity{font-size:12px;column-gap:2px;}
+  .material-balance-markers,.material-balance-marker{width:40px;}
+  .material-balance-marker{height:16px;font-size:9px;}
+}
