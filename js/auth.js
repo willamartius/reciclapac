@@ -985,7 +985,7 @@ function abrirFormEntrega(id){
       <button class="btn btn-outline btn-block" onclick="fecharModal()">Cancelar</button>
       <button class="btn btn-primary btn-block" onclick="salvarEntrega('${id||''}')">${icon('check',16)}Salvar</button>
     </div>
-  `);
+  `, true);
   setTimeout(()=>atualizarCampoUnidadeEntrega(e),30);
 }
 function atualizarCampoUnidadeEntrega(e){
