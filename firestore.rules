@@ -109,9 +109,11 @@ service cloud.firestore {
       let fichaBefore = get(fichaPath).data;
       let fichaAfter = getAfter(fichaPath).data;
       return canUseApp()
+        && isValidAuthorship(data)
         && data.keys().hasOnly([
           'id', 'criadoEm', 'data', 'colaboradorId', 'tipo', 'quantidade', 'unidade',
-          'responsavelContagem', 'observacoes', 'statusValidacao', 'campanhaId', 'fichaId', 'entregaGrupoId'
+          'responsavelContagem', 'observacoes', 'statusValidacao', 'campanhaId', 'fichaId', 'entregaGrupoId',
+          'registradoPorNome', 'registradoPorEmail', 'atualizadoPorNome', 'atualizadoPorEmail'
         ])
         && data.id == recordId
         && data.fichaId is string && data.fichaId.matches('^[0-9]{6}$')
@@ -169,13 +171,15 @@ service cloud.firestore {
     function isValidLinkedDeliveryUpdate() {
       let data = request.resource.data;
       return preservesDeliveryOrigin()
+        && isValidAuthorship(data)
         && data.keys().hasAll([
           'id', 'criadoEm', 'data', 'colaboradorId', 'tipo', 'quantidade', 'unidade',
           'statusValidacao', 'campanhaId', 'fichaId', 'entregaGrupoId'
         ])
         && data.keys().hasOnly([
           'id', 'criadoEm', 'data', 'colaboradorId', 'tipo', 'quantidade', 'unidade',
-          'responsavelContagem', 'observacoes', 'statusValidacao', 'campanhaId', 'fichaId', 'entregaGrupoId'
+          'responsavelContagem', 'observacoes', 'statusValidacao', 'campanhaId', 'fichaId', 'entregaGrupoId',
+          'registradoPorNome', 'registradoPorEmail', 'atualizadoPorNome', 'atualizadoPorEmail'
         ])
         && data.id == resource.data.id
         && data.criadoEm == resource.data.criadoEm
@@ -215,16 +219,25 @@ service cloud.firestore {
         && (!('historico' in data) || (data.historico is list && data.historico.size() <= 100));
     }
 
+    function isValidAuthorship(data) {
+      return (!('registradoPorNome' in data) || (data.registradoPorNome is string && data.registradoPorNome.size() <= 200))
+        && (!('registradoPorEmail' in data) || (data.registradoPorEmail is string && data.registradoPorEmail.size() <= 200))
+        && (!('atualizadoPorNome' in data) || (data.atualizadoPorNome is string && data.atualizadoPorNome.size() <= 200))
+        && (!('atualizadoPorEmail' in data) || (data.atualizadoPorEmail is string && data.atualizadoPorEmail.size() <= 200));
+    }
+
     function isValidCommonDelivery(recordId) {
       let data = request.resource.data;
       return canUseApp()
+        && isValidAuthorship(data)
         && data.keys().hasAll([
           'id', 'data', 'colaboradorId', 'tipo', 'quantidade', 'unidade',
           'statusValidacao', 'campanhaId'
         ])
         && data.keys().hasOnly([
           'id', 'criadoEm', 'data', 'colaboradorId', 'tipo', 'quantidade', 'unidade',
-          'responsavelContagem', 'observacoes', 'statusValidacao', 'campanhaId'
+          'responsavelContagem', 'observacoes', 'statusValidacao', 'campanhaId',
+          'registradoPorNome', 'registradoPorEmail', 'atualizadoPorNome', 'atualizadoPorEmail'
         ])
         && data.id == recordId
         && data.colaboradorId is string && data.colaboradorId.size() > 0 && data.colaboradorId.size() <= 200
