@@ -174,7 +174,7 @@ test('guias de entregas estáveis e share com materiais e meta opcional', () => 
   assert.match(share, /Mostrar também quem bateu a meta/);
   assert.match(share, /materiais arrecadados/);
   assert.doesNotMatch(share, /pontos/);
-  assert.match(main, /Baixar de novo/);
+  assert.match(main, /Baixar imagem/);
   assert.match(main, /\$\{nomeMes\(mes\)\} \$\{ano\}/);
 });
 
@@ -183,4 +183,13 @@ test('botões de entregas sem código vazando e card baixa automático', () => {
   const main = read('js/main.js');
   assert.doesNotMatch(auth, /'\+icon\('registro'\)\+'Fichas/);
   assert.match(main, /canvas\.toDataURL/);
+});
+
+test('card mostra imagem com copiar e calendário de mês em entregas', () => {
+  const main = read('js/main.js');
+  const auth = read('js/auth.js');
+  assert.match(main, /Copiar imagem/);
+  assert.match(main, /ClipboardItem/);
+  assert.match(auth, /abrirCalendarioEntregas/);
+  assert.match(auth, /escolherMesEntregas/);
 });
