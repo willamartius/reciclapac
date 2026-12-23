@@ -109,7 +109,7 @@ test('Histórico e Entregas permitem filtrar registros por colaborador sem alter
   assert.match(core, /histColaboradorId: ''/);
   assert.match(main, /Filtrar histórico por colaborador/);
   assert.match(main, /mudarFiltroHistoricoColaborador\(this\.value\)/);
-  assert.match(main, /eventosFiltrados=colaboradorId\?eventos\.filter/);
+  assert.match(main, /eventosFiltrados=eventos\.filter/);
   assert.match(auth, /id="filtroEntregaColaborador"/);
   assert.match(auth, /e\.colaboradorId===colaboradorId/);
   assert.match(auth, /filtroEntregaStatus/);

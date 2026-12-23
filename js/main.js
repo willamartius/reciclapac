@@ -7,28 +7,28 @@ function gerarCardRanking(mes,ano){
   const canvas = document.createElement('canvas'); canvas.width=W; canvas.height=H;
   const ctx = canvas.getContext('2d');
   const grad = ctx.createLinearGradient(0,0,0,H);
-  grad.addColorStop(0,'#173B27'); grad.addColorStop(1,'#0D2116');
+  grad.addColorStop(0,'#1B4D31'); grad.addColorStop(0.55,'#123524'); grad.addColorStop(1,'#0B2015');
   ctx.fillStyle=grad; ctx.fillRect(0,0,W,H);
   // leaf watermark circle
   ctx.globalAlpha=0.08; ctx.fillStyle='#8FCB9E'; ctx.beginPath(); ctx.arc(W-120,160,260,0,Math.PI*2); ctx.fill(); ctx.globalAlpha=1;
 
   ctx.textAlign='center';
-  ctx.fillStyle='#8FCB9E'; ctx.font='600 34px Georgia, serif'; ctx.fillText('♻️ RECICLAR É CUIDAR', W/2, 120);
+  ctx.fillStyle='#8FCB9E'; ctx.font='800 34px Arial'; ctx.fillText('♻️ RECICLAR É CUIDAR', W/2, 120);
   ctx.fillText('DA CASA COMUM', W/2, 165);
-  ctx.fillStyle='#DCEBDF'; ctx.font='500 26px Georgia, serif'; ctx.fillText('APAC de Imperatriz — Maranhão', W/2, 210);
+  ctx.fillStyle='#DCEBDF'; ctx.font='600 26px Arial'; ctx.fillText('APAC de Imperatriz — Maranhão', W/2, 210);
   ctx.fillStyle='#B9CDC0'; ctx.font='400 24px Arial'; ctx.fillText(`Resultado do mês: ${nomeMes(mes)} de ${ano}`, W/2, 250);
 
-  ctx.fillStyle='#ffffff'; ctx.font='700 36px Georgia, serif'; ctx.fillText('🏆 TOP 3 COLABORADORES', W/2, 340);
+  ctx.fillStyle='#ffffff'; ctx.font='800 36px Arial'; ctx.fillText('🏆 TOP 3 COLABORADORES', W/2, 340);
 
   const medalColors = ['#C08A22','#9AA6AE','#B0703F'];
   const medals = ['🥇','🥈','🥉'];
   let y = 420;
   top3.forEach((r,i)=>{
     ctx.fillStyle='rgba(255,255,255,0.06)';
-    roundRect(ctx,90,y-50,W-180,120,18); ctx.fill();
-    ctx.strokeStyle=medalColors[i]; ctx.lineWidth=3; roundRect(ctx,90,y-50,W-180,120,18); ctx.stroke();
+    roundRect(ctx,90,y-50,W-180,120,26); ctx.fill();
+    ctx.strokeStyle=medalColors[i]; ctx.lineWidth=3; roundRect(ctx,90,y-50,W-180,120,26); ctx.stroke();
     ctx.textAlign='left'; ctx.fillStyle='#ffffff'; ctx.font='44px Arial'; ctx.fillText(medals[i], 120, y+20);
-    ctx.font='700 32px Georgia, serif'; ctx.fillText(truncar(r.colaborador.nome,26), 200, y-5);
+    ctx.font='800 32px Arial'; ctx.fillText(truncar(r.colaborador.nome,26), 200, y-5);
     ctx.font='400 24px Arial'; ctx.fillStyle='#C9DCCE';
     ctx.fillText(`${r.pontuacao.toFixed(0)} pontos · Meta atingida: ${r.mediaReal.toFixed(0)}%`, 200, y+35);
     y += 150;
@@ -37,12 +37,12 @@ function gerarCardRanking(mes,ano){
   const totalMateriais = resultados.reduce((a,r)=>a+r.totalMateriais,0);
   const atingiramMeta = resultados.filter(r=>r.metaAtingida).length;
   ctx.textAlign='center';
-  ctx.fillStyle='#ffffff'; ctx.font='700 32px Georgia, serif'; ctx.fillText('📊 RESULTADO GERAL', W/2, y+40);
+  ctx.fillStyle='#ffffff'; ctx.font='800 32px Arial'; ctx.fillText('📊 RESULTADO GERAL', W/2, y+40);
   ctx.font='400 26px Arial'; ctx.fillStyle='#DCEBDF';
   ctx.fillText(`Participantes: ${resultados.length}   ·   Atingiram a meta: ${atingiramMeta}`, W/2, y+90);
   ctx.fillText(`Total arrecadado: ${totalMateriais.toLocaleString('pt-BR')} unidades`, W/2, y+130);
 
-  ctx.font='italic 28px Georgia, serif'; ctx.fillStyle='#8FCB9E';
+  ctx.font='600 28px Arial'; ctx.fillStyle='#8FCB9E';
   wrapText(ctx,'🌱 Parabéns a todos que contribuíram com a campanha!', W/2, y+210, W-160, 36);
 
   canvas.toBlob(async (blob)=>{
@@ -179,7 +179,18 @@ function renderHistorico(){
       });
     }
   });
-  const eventosFiltrados=colaboradorId?eventos.filter(evento=>(evento.colaboradorIds||[]).includes(colaboradorId)):eventos;
+  const hojeISO=dataCivilHojeISO();
+  if(!STATE.histDia) STATE.histDia=hojeISO;
+  const diaSelecionado=STATE.histDia;
+  const diaDoEvento=ev=>{
+    const ts=normalizarTimestampRegistro(ev.criadoEm);
+    if(ts!==null && ['Entrega','Transferência','Transferência de saldo'].includes(ev.tipo)){
+      const d=new Date(ts);
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    return String(ev.data||'').slice(0,10);
+  };
+  const eventosFiltrados=eventos.filter(evento=>(!colaboradorId || (evento.colaboradorIds||[]).includes(colaboradorId)) && diaDoEvento(evento)===diaSelecionado);
   const opcoesColaboradores=STATE.colaboradores.slice().sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR')).map(colaborador=>`<option value="${escapeHtml(colaborador.id)}" ${colaborador.id===colaboradorId?'selected':''}>${escapeHtml(colaborador.nome)}</option>`).join('');
   const cartao=(rotulo,valor)=>`<div class="card stat-card"><div class="stat-label">${rotulo}</div><div class="stat-value">${valor}</div></div>`;
   return `
@@ -202,17 +213,25 @@ function renderHistorico(){
         <td class="table-cell-center">${l.entregas}</td><td class="table-cell-center">${l.participantes}</td>
         <td class="table-cell-center">${l.transferencias}</td><td class="table-cell-center">${l.resgates}</td></tr>`).join('')}</tbody>
     </table></div></div>
-    <div class="section-title">Movimentações de ${nomeMes(mes)} de ${ano}</div>
+    <div class="section-title" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">Movimentações do dia <input type="date" aria-label="Dia das movimentações" value="${diaSelecionado}" max="${hojeISO}" onchange="mudarDiaHistorico(this.value)" style="min-height:36px;"></div>
     <div class="card" style="padding:0;"><div class="table-wrap">${eventosFiltrados.length? `<table><thead><tr><th>Registro no sistema</th><th>Tipo</th><th>Detalhe</th><th>Obs.</th></tr></thead><tbody>
       ${eventosFiltrados.map(ev=>{
         const dataPrincipal=['Entrega','Transferência','Transferência de saldo'].includes(ev.tipo)?formatarDataHoraRegistro(ev.criadoEm):formatarData(ev.data);
         const dataSecundaria=ev.tipo==='Entrega'?'<div class="small-note">Coleta: '+escapeHtml(formatarData(ev.data))+'</div>':'';
         return `<tr><td style="white-space:nowrap;"><span>${dataPrincipal}</span>${dataSecundaria}${autorRegistroHtml(ev.autor)}</td><td><span class="badge ${ev.cor}">${ev.tipo}</span></td><td>${escapeHtml(ev.texto)}</td><td>${escapeHtml(ev.extra)}</td></tr>`;
       }).join('')}
-    </tbody></table>` : `<div class="table-empty">Nenhuma movimentação neste mês.</div>`}</div></div>
+    </tbody></table>` : `<div class="table-empty">Nenhuma movimentação neste dia. Escolha outra data no calendário para ver dias anteriores.</div>`}</div></div>
     `}
   `;
 }
+function mudarDiaHistorico(dia){
+  if(!dia) return;
+  STATE.histDia=dia;
+  const [ano,mes]=dia.split('-').map(Number);
+  if(ano&&mes){ STATE.histAno=ano; STATE.histMes=mes; }
+  renderApp();
+}
+window.mudarDiaHistorico=mudarDiaHistorico;
 function mudarFiltroHistoricoColaborador(colaboradorId){
   STATE.histColaboradorId=colaboradorId||'';
   renderApp();

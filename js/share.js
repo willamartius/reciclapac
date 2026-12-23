@@ -40,13 +40,11 @@ function abrirPreviaCompartilhamento(formato,mes,ano){
   const texto=formato==='completo' ? montarMensagemCompleta(mes,ano) : montarMensagemTop3(mes,ano);
   abrirModal(`
     <div class="modal-head"><h3>Compartilhar ranking</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
-    <div class="field"><label for="formatoCompartilhamento">Formato</label>
-      <select id="formatoCompartilhamento" onchange="atualizarPreviaCompartilhamento(this.value,${mes},${ano})">
-        <option value="top3" ${formato==='top3'?'selected':''}>Resumo: Top 3</option>
-        <option value="completo" ${formato==='completo'?'selected':''}>Ranking completo</option>
-      </select>
+    <div class="share-toggle" role="tablist" aria-label="Formato do compartilhamento">
+      <button type="button" class="${formato==='top3'?'ativo':''}" onclick="abrirPreviaCompartilhamento('top3',${mes},${ano})">Resumo · Top 3</button>
+      <button type="button" class="${formato==='completo'?'ativo':''}" onclick="abrirPreviaCompartilhamento('completo',${mes},${ano})">Ranking completo</button>
     </div>
-    <textarea id="textoCompartilhar" rows="14" style="font-size:13px;white-space:pre-wrap;">${escapeHtml(texto)}</textarea>
+    <textarea id="textoCompartilhar" class="share-preview" rows="13">${escapeHtml(texto)}</textarea>
     <p class="small-note" style="margin-top:8px;">Revise o texto. O WhatsApp será aberto para você escolher a conversa e confirmar o envio.</p>
     <div class="modal-actions">
       <button class="btn btn-outline btn-block" onclick="copiarTextoCompartilhar()">Copiar texto</button>
