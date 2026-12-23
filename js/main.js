@@ -218,7 +218,11 @@ function renderHistorico(){
       ${cartao('Participantes',atual.participantes)}
       ${cartao('Resgates e transferências',atual.resgates+atual.transferencias)}
     </div>
-    <div class="section-title">Linha do tempo da campanha</div>
+    <div class="section-tabs" role="tablist" aria-label="Seção do histórico" style="margin-top:14px;">
+      <button type="button" role="tab" class="${STATE.histSecao!=='linha'?'active':''}" onclick="STATE.histSecao='movimentacoes';renderApp();">Movimentações</button>
+      <button type="button" role="tab" class="${STATE.histSecao==='linha'?'active':''}" onclick="STATE.histSecao='linha';renderApp();">Linha do tempo</button>
+    </div>
+    ${STATE.histSecao==='linha'?`
     <div class="card" style="padding:0;"><div class="table-wrap"><table>
       <thead><tr><th>Mês</th><th class="table-cell-center">Entregas</th><th class="table-cell-center">Participantes</th><th class="table-cell-center">Transf.</th><th class="table-cell-center">Resgates</th></tr></thead>
       <tbody>${linhasMeses.map(l=>`<tr style="cursor:pointer;${l.chave===chaveSel?'background:var(--verde-100);':''}" onclick="mudarMesHist(${l.mes},${l.ano})">
@@ -226,6 +230,7 @@ function renderHistorico(){
         <td class="table-cell-center">${l.entregas}</td><td class="table-cell-center">${l.participantes}</td>
         <td class="table-cell-center">${l.transferencias}</td><td class="table-cell-center">${l.resgates}</td></tr>`).join('')}</tbody>
     </table></div></div>
+    `:`
     <div class="section-title hist-dia-bar"><span>Movimentações do dia</span>
       <span class="hist-dia-nav">
         <button type="button" class="hist-dia-seta" aria-label="Dia anterior" onclick="mudarDiaHistoricoRelativo(-1)">‹</button>
@@ -240,6 +245,7 @@ function renderHistorico(){
         return `<tr><td style="white-space:nowrap;"><span>${dataPrincipal}</span>${dataSecundaria}${autorRegistroHtml(ev.autor)}</td><td><span class="badge ${ev.cor}">${ev.tipo}</span></td><td>${escapeHtml(ev.texto)}</td><td>${escapeHtml(ev.extra)}</td></tr>`;
       }).join('')}
     </tbody></table>` : `<div class="table-empty">Nenhuma movimentação neste dia. Escolha outra data no calendário para ver dias anteriores.</div>`}</div></div>
+    `}
     `}
   `;
 }
