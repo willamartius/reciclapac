@@ -193,3 +193,10 @@ test('card mostra imagem com copiar e calendário de mês em entregas', () => {
   assert.match(auth, /abrirCalendarioEntregas/);
   assert.match(auth, /escolherMesEntregas/);
 });
+
+test('card tem helpers de desenho definidos', () => {
+  const main = read('js/main.js');
+  assert.match(main, /function roundRect\(/);
+  assert.match(main, /function truncar\(/);
+  assert.match(main, /function wrapText\(/);
+});
