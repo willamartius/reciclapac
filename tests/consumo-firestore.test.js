@@ -35,7 +35,8 @@ test('ranking público do visitante lê só anos recentes e histórico é sob de
   assert.match(main, /where\('ano','>=',mesAnoAtual\(\)\.ano-1\)/);
   assert.match(main, /function carregarHistoricoCompletoRankingPublico\(\)/);
   assert.match(main, /campanhaStatus:data\.campanhaStatus/);
-  assert.match(views, /Ver meses anteriores/);
+  assert.doesNotMatch(views, /Ver meses anteriores/);
+  assert.match(views, /abrirCalendarioRankingPublico/);
   assert.match(views, /carregarHistoricoCompletoRankingPublico\(\)/);
 });
 
