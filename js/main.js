@@ -45,7 +45,7 @@ function gerarCardRanking(mes,ano,formato='top3'){
     ctx.textAlign='left'; ctx.fillStyle='#ffffff'; ctx.font='44px Arial'; ctx.fillText(medals[i], 120, y+20);
     ctx.font='800 32px Arial'; ctx.fillText(truncar(r.colaborador.nome,26), 200, y-5);
     ctx.font='400 24px Arial'; ctx.fillStyle='#C9DCCE';
-    ctx.fillText(`${r.pontuacao.toFixed(0)} pontos · Meta atingida: ${r.mediaReal.toFixed(0)}%`, 200, y+35);
+    ctx.fillText(`${r.totalMateriais.toLocaleString('pt-BR')} materiais arrecadados · ${r.mediaReal.toFixed(0)}% da meta`, 200, y+35);
     y += 150;
   });
 
@@ -63,11 +63,10 @@ function gerarCardRanking(mes,ano,formato='top3'){
   canvas.toBlob((blob)=>{
     const url = URL.createObjectURL(blob);
     const fname = `ranking-${formato==='meta'?'meta-':''}${nomeMes(mes)}-${ano}.png`;
-    const a = document.createElement('a'); a.href=url; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
-    abrirModal(`<div class="modal-head"><h3>Card baixado</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
+    abrirModal(`<div class="modal-head"><h3>Card pronto</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
       <img src="${url}" style="width:100%;border-radius:14px;border:1px solid var(--border);">
-      <p class="small-note" style="margin-top:10px;">A imagem baixou no aparelho. No WhatsApp, anexe o arquivo na conversa que quiser.</p>
-      <div class="modal-actions"><a class="btn btn-primary btn-block" href="${url}" download="${fname}" style="text-decoration:none;">Baixar de novo</a></div>`);
+      <p class="small-note" style="margin-top:10px;">Toque em baixar para salvar a imagem. Depois é só anexar no WhatsApp.</p>
+      <div class="modal-actions"><a class="btn btn-primary btn-block" href="${url}" download="${fname}" style="text-decoration:none;">Baixar imagem</a></div>`);
   }, 'image/png');
 }
 function roundRect(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
@@ -281,7 +280,7 @@ function abrirCalendarioHistorico(mesRef,anoRef){
     <div class="modal-head"><h3>Escolher dia</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
     <div class="cal-cabecalho">
       <button type="button" class="hist-dia-seta" aria-label="Mês anterior" onclick="abrirCalendarioHistorico(${anterior.getMonth()+1},${anterior.getFullYear()})">‹</button>
-      <b>${nomeMes(mes)} de ${ano}</b>
+      <b>${nomeMes(mes)} ${ano}</b>
       <button type="button" class="hist-dia-seta" aria-label="Próximo mês" onclick="abrirCalendarioHistorico(${proximo.getMonth()+1},${proximo.getFullYear()})">›</button>
     </div>
     <div class="cal-semana"><span>dom</span><span>seg</span><span>ter</span><span>qua</span><span>qui</span><span>sex</span><span>sáb</span></div>

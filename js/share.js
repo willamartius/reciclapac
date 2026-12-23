@@ -1,5 +1,6 @@
 /* ---------- COMPARTILHAMENTO WHATSAPP ---------- */
-function montarMensagemTop3(mes,ano){
+function linhaResultadoShare(r){ return `${r.totalMateriais.toLocaleString('pt-BR')} materiais arrecadados · ${r.mediaReal.toFixed(0)}% da meta`; }
+function montarMensagemTop3(mes,ano,incluirMeta=false){
   const resultados = calcularResultadosMes(STATE.campanhaSelecionadaId, mes,ano);
   const top3 = resultados.filter(r=> r.pontuacao>0 || r.totalMateriais>0).slice(0,3);
   const medalhas = ['🥇 1º lugar','🥈 2º lugar','🥉 3º lugar'];
@@ -8,9 +9,16 @@ function montarMensagemTop3(mes,ano){
   msg += `${nomeMes(mes)} de ${ano}\n\n🏆 *TOP 3*\n`;
   if(!top3.length) msg += '\nNenhum colaborador pontuou neste mês.\n';
   top3.forEach((r,i)=>{
-    msg += `\n${medalhas[i]}: *${r.colaborador.nome}*\n${r.pontuacao.toFixed(0)} pontos · ${r.mediaReal.toFixed(0)}% da meta\n`;
+    msg += `\n${medalhas[i]}: *${r.colaborador.nome}*\n${linhaResultadoShare(r)}\n`;
   });
   const atingiramMeta = resultados.filter(r=>r.metaAtingida).length;
+  if(incluirMeta){
+    const outrosMeta=resultados.filter(r=>r.metaAtingida && !top3.includes(r));
+    if(outrosMeta.length){
+      msg += `\n🏅 *TAMBÉM BATERAM A META*\n`;
+      outrosMeta.forEach(r=>{ msg += `\n*${r.colaborador.nome}*\n${linhaResultadoShare(r)}\n`; });
+    }
+  }
   msg += `\n📊 ${atingiramMeta} de ${resultados.length} colaboradores atingiram a meta.\n`;
   msg += `\n🌱 Obrigado a todos que contribuíram!\n\nAcompanhe o ranking: ${linkPaginaPublicaRanking()}`;
   return msg;
@@ -25,7 +33,7 @@ function montarMensagemCompleta(mes,ano){
   let msg = `♻️ *RANKING COMPLETO*\n${campanha?campanha.nome:'Reciclar é Cuidar da Casa Comum'} · APAC de Imperatriz\n${nomeMes(mes)} de ${ano}\n`;
   if(comPosicao.length){
     msg+='\n';
-    comPosicao.forEach(r=>{ msg += `${r.posicao}º · *${r.colaborador.nome}* — ${r.pontuacao.toFixed(0)} pontos (${r.mediaReal.toFixed(0)}% da meta)\n`; });
+    comPosicao.forEach(r=>{ msg += `${r.posicao}º · *${r.colaborador.nome}* — ${linhaResultadoShare(r)}\n`; });
   } else {
     msg+='\nNenhum colaborador pontuou neste mês.\n';
   }
@@ -39,7 +47,7 @@ function montarMensagemMeta(mes,ano){
   let msg = `♻️ *BATERAM A META*\n${campanha?campanha.nome:'Reciclar é Cuidar da Casa Comum'} · APAC de Imperatriz\n${nomeMes(mes)} de ${ano}\n`;
   if(bateram.length){
     msg+='\n';
-    bateram.forEach(r=>{ msg += `🏅 *${r.colaborador.nome}* — ${r.pontuacao.toFixed(0)} pontos (${r.mediaReal.toFixed(0)}% da meta)\n`; });
+    bateram.forEach(r=>{ msg += `🏅 *${r.colaborador.nome}* — ${linhaResultadoShare(r)}\n`; });
   } else {
     msg+='\nNinguém bateu a meta neste mês ainda.\n';
   }
@@ -50,8 +58,8 @@ function abrirCompartilhamentoRanking(mes,ano){
   if(!exigirAdmin()) return;
   abrirPreviaCompartilhamento('top3',mes,ano);
 }
-function abrirPreviaCompartilhamento(formato,mes,ano){
-  const texto=formato==='completo' ? montarMensagemCompleta(mes,ano) : formato==='meta' ? montarMensagemMeta(mes,ano) : montarMensagemTop3(mes,ano);
+function abrirPreviaCompartilhamento(formato,mes,ano,incluirMeta=false){
+  const texto=formato==='completo' ? montarMensagemCompleta(mes,ano) : formato==='meta' ? montarMensagemMeta(mes,ano) : montarMensagemTop3(mes,ano,incluirMeta);
   abrirModal(`
     <div class="modal-head"><h3>Compartilhar ranking</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
     <div class="share-toggle" role="tablist" aria-label="Formato do compartilhamento">
@@ -59,6 +67,7 @@ function abrirPreviaCompartilhamento(formato,mes,ano){
       <button type="button" class="${formato==='completo'?'ativo':''}" onclick="abrirPreviaCompartilhamento('completo',${mes},${ano})">Completo</button>
       <button type="button" class="${formato==='meta'?'ativo':''}" onclick="abrirPreviaCompartilhamento('meta',${mes},${ano})">Bateram a meta</button>
     </div>
+    ${formato==='top3'?`<label class="share-meta-opcao"><input type="checkbox" ${incluirMeta?'checked':''} onchange="abrirPreviaCompartilhamento('top3',${mes},${ano},this.checked)"> Mostrar também quem bateu a meta</label>`:''}
     <textarea id="textoCompartilhar" class="share-preview" rows="13">${escapeHtml(texto)}</textarea>
     <p class="small-note" style="margin-top:8px;">Revise o texto. O WhatsApp será aberto para você escolher a conversa e confirmar o envio.</p>
     <div class="modal-actions">

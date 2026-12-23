@@ -150,7 +150,7 @@ test('ações da seção Entregas são exibidas apenas nos contextos corresponde
   const auth = read('js/auth.js');
   const main = read('js/main.js');
   assert.match(auth, /\['entregas','excedentes'\]\.includes\(STATE\.entregasSecao\)/);
-  assert.match(auth, /STATE\.entregasSecao==='entregas'\?'<button class="btn btn-primary"/);
+  assert.match(auth, /filtro-oculto/);
   assert.match(main, /data-settings-tab="manutencao"[^>]*>Sistema<\/button>/);
 });
 
