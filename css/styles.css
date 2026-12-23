@@ -1238,3 +1238,16 @@ th,td{padding:8px 10px;}
 .section-tabs{min-height:44px;align-items:center;}
 .share-meta-opcao{display:flex;align-items:center;gap:9px;margin:0 0 12px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:#F7FAF7;font-size:13px;font-weight:600;cursor:pointer;}
 .share-meta-opcao input{width:18px;height:18px;accent-color:var(--verde-700);}
+
+/* Toolbar de Entregas em uma linha, sem espaço em branco ao trocar de guia. */
+.entregas-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap;min-height:42px;margin-bottom:10px;}
+.entregas-toolbar .filters{display:flex;flex-wrap:nowrap;gap:8px;min-width:0;}
+.entregas-toolbar .filters > div{min-width:0;flex:0 1 auto;}
+.entregas-toolbar .toolbar-right{display:flex;gap:8px;flex:none;}
+.entregas-toolbar .btn{min-height:38px;padding:7px 13px;font-size:13px;white-space:nowrap;}
+@media(max-width:900px){
+  .entregas-toolbar{flex-wrap:wrap;}
+  .entregas-toolbar .filters{flex-wrap:wrap;}
+  .filtro-oculto{display:none;}
+}
+.share-toggle button{color:var(--verde-900);}

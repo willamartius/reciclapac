@@ -789,9 +789,9 @@ function renderEntregas(){
       </div>
       ${podeEditarDados()? `
       <div class="toolbar-right">
-        <button class="btn btn-outline${STATE.entregasSecao==='entregas'?'':' filtro-oculto'}" onclick="abrirMenuFichas()">'+icon('registro')+'Fichas</button>
-        <button class="btn btn-outline${['entregas','excedentes'].includes(STATE.entregasSecao)?'':' filtro-oculto'}" onclick="abrirFormTransferencia()">'+icon('transferir')+'Transferir</button>
-        <button class="btn btn-primary${STATE.entregasSecao==='entregas'?'':' filtro-oculto'}" onclick="abrirFormEntrega()">'+icon('plus')+'Nova entrega</button>
+        <button class="btn btn-outline${STATE.entregasSecao==='entregas'?'':' filtro-oculto'}" onclick="abrirMenuFichas()">${icon('registro')}Fichas</button>
+        <button class="btn btn-outline${['entregas','excedentes'].includes(STATE.entregasSecao)?'':' filtro-oculto'}" onclick="abrirFormTransferencia()">${icon('transferir')}Transferir</button>
+        <button class="btn btn-primary${STATE.entregasSecao==='entregas'?'':' filtro-oculto'}" onclick="abrirFormEntrega()">${icon('plus')}Nova entrega</button>
       </div>` : ''}
     </div>
     <div class="section-tabs" role="tablist" aria-label="Seção de registros">
@@ -807,17 +807,9 @@ function renderEntregas(){
       <div class="card entregas-conteudo" id="saldoTransportadoWrap"></div>
     ` : ''}
     ${STATE.entregasSecao==='transferencias'? `
-      <div class="toolbar">
-        <div><div class="section-title" style="margin:0;">Transferências entre colaboradores e materiais</div><p class="small-note" style="margin:5px 0 0;">Reatribuições de material registradas neste mês.</p></div>
-        ${podeEditarDados()? `<button class="btn btn-primary" onclick="abrirFormTransferencia()">${icon('ranking')}Nova transferência</button>` : ''}
-      </div>
       <div class="card entregas-conteudo" style="padding:0;"><div class="table-wrap" id="tabelaTransferenciasWrap"></div></div>
     ` : ''}
     ${cfgTroca && STATE.entregasSecao==='trocas'? `
-      <div class="toolbar">
-        <div><div class="section-title" style="margin:0;">Resgate por itens</div><p class="small-note" style="margin:5px 0 0;">Cada kit fechado dá direito a ${cfgTroca.cartelasPorKit} ${escapeHtml(cfgTroca.nomeItem)}(s).</p></div>
-        ${STATE.isAdmin? `<button class="btn btn-primary" onclick="abrirFormTrocaCartela()">${icon('plus')}Resgatar ${escapeHtml(cfgTroca.nomeItem)}</button>` : ''}
-      </div>
       <div class="card entregas-conteudo" style="padding:0;"><div class="table-wrap" id="tabelaTrocasWrap"></div></div>
     ` : ''}
   `;

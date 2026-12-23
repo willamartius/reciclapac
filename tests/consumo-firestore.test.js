@@ -174,6 +174,13 @@ test('guias de entregas estáveis e share com materiais e meta opcional', () => 
   assert.match(share, /Mostrar também quem bateu a meta/);
   assert.match(share, /materiais arrecadados/);
   assert.doesNotMatch(share, /pontos/);
-  assert.match(main, /Baixar imagem/);
+  assert.match(main, /Baixar de novo/);
   assert.match(main, /\$\{nomeMes\(mes\)\} \$\{ano\}/);
+});
+
+test('botões de entregas sem código vazando e card baixa automático', () => {
+  const auth = read('js/auth.js');
+  const main = read('js/main.js');
+  assert.doesNotMatch(auth, /'\+icon\('registro'\)\+'Fichas/);
+  assert.match(main, /canvas\.toDataURL/);
 });
