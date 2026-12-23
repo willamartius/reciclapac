@@ -1014,7 +1014,7 @@ function abrirFormEntrega(id){
     + `<option value="${TIPO_OUTROS}" ${e&&e.tipo===TIPO_OUTROS?'selected':''}>Outros materiais aceitos</option>`;
   abrirModal(`
     <div class="modal-head"><h3>${e?'Editar entrega':'Nova entrega'}</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
-    <div class="banner" style="margin-bottom:14px;"><span>${icon('ranking')}</span><div>Campanha: <b>${escapeHtml(campanha?campanha.nome:'—')}</b></div></div>
+    <div class="banner" style="margin-bottom:10px;padding:10px 14px;"><span>${icon('ranking')}</span><div>Campanha: <b>${escapeHtml(campanha?campanha.nome:'—')}</b></div></div>
     <div class="grid grid-2">
       <div class="field"><label>Data da entrega</label><input type="date" id="fData" value="${e?e.data:dataCivilHojeISO()}"></div>
       <div class="field"><label>Colaborador</label><select id="fColab">${STATE.colaboradores.filter(c=>c.status==='ativo'||c.id===(e&&e.colaboradorId)).map(c=>`<option value="${c.id}" ${e&&e.colaboradorId===c.id?'selected':''}>${escapeHtml(c.nome)}</option>`).join('')}</select></div>
@@ -1024,14 +1024,16 @@ function abrirFormEntrega(id){
       <div class="field"><label>Quantidade</label><input type="number" min="0" step="1" id="fQtd" value="${e?e.quantidade:''}"></div>
       <div class="field" id="campoUnidadeWrap"><label>Unidade</label><div id="campoUnidade"></div></div>
     </div>
-    <div class="field"><label>Responsável pela contagem</label><input type="text" id="fResp" value="${e?escapeHtml(e.responsavelContagem||''):''}" placeholder="Ex: Encarregada Financeira"></div>
-    <div class="field"><label>Observações</label><textarea id="fObs" rows="2" placeholder="Opcional">${e?escapeHtml(e.observacoes||''):''}</textarea></div>
-    <div class="field"><label>Status da validação</label>
-      <select id="fStatusValid">
-        <option value="pendente" ${!e||e.statusValidacao==='pendente'?'selected':''}>Pendente</option>
-        <option value="validado" ${e&&e.statusValidacao==='validado'?'selected':''}>Validado (conta no ranking)</option>
-      </select>
+    <div class="grid grid-2">
+      <div class="field"><label>Responsável pela contagem</label><input type="text" id="fResp" value="${e?escapeHtml(e.responsavelContagem||''):''}" placeholder="Ex: Encarregada Financeira"></div>
+      <div class="field"><label>Status da validação</label>
+        <select id="fStatusValid">
+          <option value="pendente" ${!e||e.statusValidacao==='pendente'?'selected':''}>Pendente</option>
+          <option value="validado" ${e&&e.statusValidacao==='validado'?'selected':''}>Validado (conta no ranking)</option>
+        </select>
+      </div>
     </div>
+    <div class="field"><label>Observações</label><input type="text" id="fObs" value="${e?escapeHtml(e.observacoes||''):''}" placeholder="Opcional"></div>
     <div class="modal-actions">
       <button class="btn btn-outline btn-block" onclick="fecharModal()">Cancelar</button>
       <button class="btn btn-primary btn-block" onclick="salvarEntrega('${id||''}')">${icon('check',16)}Salvar</button>
