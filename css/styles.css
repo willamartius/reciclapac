@@ -1094,3 +1094,28 @@ tbody tr:hover{background:#F7FAF7;}
   .nav button{min-height:34px;padding-top:5px;padding-bottom:5px;}
   .sidebar-foot{padding-top:7px;margin-top:8px;}
 }
+
+/* Compacto: caber mais na tela sem perder toque confortável. */
+.sidebar{padding:16px 14px;}
+.brand{padding-bottom:12px;margin-bottom:6px;}
+.nav-group{margin:10px 10px 4px;}
+.nav button{min-height:38px;padding:7px 11px;}
+.sidebar-foot{margin-top:8px;padding-top:10px;}
+.topbar{padding:14px 24px;}
+.content{padding:18px 24px 28px;}
+.card{padding:16px;margin-bottom:14px;}
+.toolbar{gap:8px;margin-bottom:12px;}
+.toolbar .btn{min-height:38px;padding:8px 13px;font-size:13.5px;}
+.filters select,.toolbar select{min-height:38px;padding:7px 10px;font-size:13.5px;}
+.section-tabs{margin-bottom:12px;}
+.section-tabs button{min-height:36px;padding:7px 14px;font-size:13.5px;}
+table{font-size:13.5px;}
+th,td{padding:8px 10px;}
+#expressModalCorpo .registro-express-intro{display:none;}
+#expressModalCorpo .registro-express-shell{max-width:none;}
+@media(max-width:920px){
+  .topbar{padding:12px 16px;}
+  .content{padding:14px 14px calc(96px + env(safe-area-inset-bottom));}
+  .toolbar-right{flex-wrap:wrap;}
+  .toolbar-right .btn{flex:1 1 auto;justify-content:center;}
+}
