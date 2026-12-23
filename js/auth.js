@@ -799,7 +799,13 @@ function renderEntregas(){
       <div class="toolbar-left filters">
         <input type="hidden" id="filtroEntregaMes" value="${STATE.entregasMes||mesAnoAtual().mes}">
         <input type="hidden" id="filtroEntregaAno" value="${STATE.entregasAno||mesAnoAtual().ano}">
-        <button type="button" class="hist-dia-atual entregas-mes-btn" onclick="abrirCalendarioEntregas()">${MESES_PT[(STATE.entregasMes||mesAnoAtual().mes)-1]} ${STATE.entregasAno||mesAnoAtual().ano}</button>
+        ${STATE.entregasSecao==='entregas'?`
+        <span class="hist-dia-nav">
+          <button type="button" class="hist-dia-seta" aria-label="Dia anterior" onclick="mudarDiaEntregasRelativo(-1)">‹</button>
+          <button type="button" class="hist-dia-atual" onclick="abrirCalendarioDiaEntregas()">${formatarData(STATE.entregasDia||dataCivilHojeISO())}${(STATE.entregasDia||dataCivilHojeISO())===dataCivilHojeISO()?' · hoje':''}</button>
+          <button type="button" class="hist-dia-seta" aria-label="Próximo dia" onclick="mudarDiaEntregasRelativo(1)" ${(STATE.entregasDia||dataCivilHojeISO())>=dataCivilHojeISO()?'disabled':''}>›</button>
+        </span>`:`
+        <button type="button" class="hist-dia-atual entregas-mes-btn" onclick="abrirCalendarioEntregas()">${MESES_PT[(STATE.entregasMes||mesAnoAtual().mes)-1]} ${STATE.entregasAno||mesAnoAtual().ano}</button>`}
         ${filtroEntregaColaborador}
         <div class="filtro-status${STATE.entregasSecao==='entregas'?'':' filtro-oculto'}"><select id="filtroEntregaStatus" onchange="renderTabelaEntregas()"><option value="">Todos os status</option><option value="pendente">Pendente</option><option value="validado">Validado</option></select></div>
       </div>
@@ -850,6 +856,49 @@ function escolherMesEntregas(mes,ano){
   fecharModal(); renderApp();
 }
 window.escolherMesEntregas=escolherMesEntregas;
+function mudarDiaEntregas(dia){
+  if(!dia) return;
+  STATE.entregasDia=dia;
+  const [ano,mes]=dia.split('-').map(Number);
+  if(ano&&mes){ STATE.entregasAno=ano; STATE.entregasMes=mes; }
+  renderApp();
+}
+window.mudarDiaEntregas=mudarDiaEntregas;
+function mudarDiaEntregasRelativo(delta){
+  const base=STATE.entregasDia||dataCivilHojeISO();
+  const [ano,mes,dia]=base.split('-').map(Number);
+  const iso=isoDeData(new Date(ano,mes-1,dia+delta));
+  if(iso>dataCivilHojeISO()) return;
+  mudarDiaEntregas(iso);
+}
+window.mudarDiaEntregasRelativo=mudarDiaEntregasRelativo;
+function abrirCalendarioDiaEntregas(mesRef,anoRef){
+  const selecionado=STATE.entregasDia||dataCivilHojeISO();
+  const [anoSel,mesSel]=selecionado.split('-').map(Number);
+  const mes=mesRef||mesSel, ano=anoRef||anoSel;
+  const hojeISO=dataCivilHojeISO();
+  const primeiro=new Date(ano,mes-1,1);
+  const inicioGrade=new Date(ano,mes-1,1-primeiro.getDay());
+  const celulas=[];
+  for(let i=0;i<42;i++){
+    const d=new Date(inicioGrade.getFullYear(),inicioGrade.getMonth(),inicioGrade.getDate()+i);
+    const iso=isoDeData(d);
+    celulas.push(`<button type="button" class="cal-dia${d.getMonth()!==mes-1?' cal-fora':''}${iso===selecionado?' cal-selecionado':''}${iso===hojeISO?' cal-hoje':''}" ${iso>hojeISO?'disabled':''} onclick="fecharModal();mudarDiaEntregas('${iso}')">${d.getDate()}</button>`);
+  }
+  const anterior=new Date(ano,mes-2,1), proximo=new Date(ano,mes,1);
+  abrirModal(`
+    <div class="modal-head"><h3>Escolher dia</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
+    <div class="cal-cabecalho">
+      <button type="button" class="hist-dia-seta" aria-label="Mês anterior" onclick="abrirCalendarioDiaEntregas(${anterior.getMonth()+1},${anterior.getFullYear()})">‹</button>
+      <b>${nomeMes(mes)} ${ano}</b>
+      <button type="button" class="hist-dia-seta" aria-label="Próximo mês" onclick="abrirCalendarioDiaEntregas(${proximo.getMonth()+1},${proximo.getFullYear()})">›</button>
+    </div>
+    <div class="cal-semana"><span>dom</span><span>seg</span><span>ter</span><span>qua</span><span>qui</span><span>sáb</span></div>
+    <div class="cal-grade">${celulas.join('')}</div>
+    <div class="modal-actions"><button class="btn btn-outline btn-block" onclick="fecharModal();mudarDiaEntregas('${hojeISO}')">Hoje</button></div>
+  `);
+}
+window.abrirCalendarioDiaEntregas=abrirCalendarioDiaEntregas;
 function mudarSecaoEntregas(secao){
   if(!['entregas','excedentes','transferencias','trocas'].includes(secao)) return;
   STATE.entregasSecao=secao;
@@ -881,9 +930,11 @@ function renderTabelaEntregas(){
   renderSaldoTransportado(mes,ano);
   if(wrap){
     const chave = chaveMA(mes,ano);
-    let lista = STATE.entregas.filter(e=> e.campanhaId===campanhaId && e.data && e.data.slice(0,7)===chave && (!status || e.statusValidacao===status) && (!colaboradorId || e.colaboradorId===colaboradorId));
+    const diaSel = STATE.entregasDia||dataCivilHojeISO();
+    const diaRegistro = e=>{ const t=normalizarTimestampRegistro(e.criadoEm); return t? isoDeData(new Date(t)) : e.data; };
+    let lista = STATE.entregas.filter(e=> e.campanhaId===campanhaId && diaRegistro(e)===diaSel && (!status || e.statusValidacao===status) && (!colaboradorId || e.colaboradorId===colaboradorId));
     lista = ordenarEntregasPorRegistro(lista);
-    if(lista.length===0){ wrap.innerHTML = `<div class="table-empty">Nenhuma entrega registrada nesta campanha e período.</div>`; }
+    if(lista.length===0){ wrap.innerHTML = `<div class="table-empty">Nenhuma entrega registrada neste dia. Escolha outra data no calendário para ver dias anteriores.</div>`; }
     else {
       wrap.innerHTML = `
         <table><thead><tr><th>Registro no sistema</th><th>Colaborador</th><th>Material</th><th>Qtd.</th><th>Status</th>${podeEditarDados()?'<th></th>':''}</tr></thead>
@@ -985,7 +1036,7 @@ function abrirFormEntrega(id){
       <button class="btn btn-outline btn-block" onclick="fecharModal()">Cancelar</button>
       <button class="btn btn-primary btn-block" onclick="salvarEntrega('${id||''}')">${icon('check',16)}Salvar</button>
     </div>
-  `);
+  `, true);
   setTimeout(()=>atualizarCampoUnidadeEntrega(e),30);
 }
 function atualizarCampoUnidadeEntrega(e){

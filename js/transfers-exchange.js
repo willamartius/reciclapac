@@ -670,7 +670,7 @@ function renderPodium(r,pos,medal,usarResgates=false){
     <span class="podium-medal" aria-hidden="true">${medal}</span>
     <div class="podium-avatar" aria-hidden="true">${escapeHtml(iniciais)}</div>
     <div class="podium-name">${escapeHtml(r.colaborador.nome)}</div>
-    <div class="podium-score">${usarResgates?Number(r._resgatesRanking||0).toLocaleString('pt-BR')+' resgates':r.pontuacao.toFixed(0)+' pts'}</div>
+    <div class="podium-score">${usarResgates?Number(r._resgatesRanking||0).toLocaleString('pt-BR')+' resgates':Number(r.totalMateriais||0).toLocaleString('pt-BR')+' materiais'}</div>
     ${usarResgates?'':`<span class="podium-meta">${Math.round(r.mediaReal)}% da meta</span>`}
   </div>`;
 }
