@@ -4,6 +4,7 @@ function abrirOpcoesCardRanking(mes,ano){
 }
 window.abrirOpcoesCardRanking=abrirOpcoesCardRanking;
 function gerarCardRanking(mes,ano,formato='top3'){
+  try{
   if(!exigirAdmin()) return;
   const resultados = calcularResultadosMes(STATE.campanhaSelecionadaId, mes,ano);
   const listaCard = formato==='meta'
@@ -65,6 +66,10 @@ function gerarCardRanking(mes,ano,formato='top3'){
       <button class="btn btn-outline btn-block" onclick="copiarCardRanking()">Copiar imagem</button>
       <a class="btn btn-primary btn-block" href="${url}" download="${fname}" style="text-decoration:none;">Baixar imagem</a>
     </div>`, true);
+  }catch(e){
+    console.error('Erro ao gerar card do ranking',e);
+    alert('Não foi possível gerar o card: '+(e&&e.message?e.message:e));
+  }
 }
 async function copiarCardRanking(){
   const canvas=window.__cardRankingCanvas;
