@@ -409,7 +409,7 @@ function renderRankingPublico(){
       ${STATE.rankingsPublicos.length? `
         <div class="public-ranking-filters">
           <div class="field"><label for="seletorCampanhaPublica">Campanha</label><select id="seletorCampanhaPublica" onchange="selecionarCampanhaRankingPublico(this.value)">${opcoesCampanha}</select></div>
-          <div class="field"><label for="seletorPeriodoPublico">Mês e ano</label><select id="seletorPeriodoPublico" onchange="selecionarRankingPublico(this.value)">${opcoesPeriodo}</select></div>
+          <div class="field"><label>Mês e ano</label><button type="button" class="hist-dia-atual" style="width:100%;text-align:left;" onclick="abrirCalendarioRankingPublico()">${escapeHtml(formatarMesRankingPublico(ranking.mes,ranking.ano))}</button></div>
         </div>
         <h2 style="font-size:18px;color:var(--verde-900);display:flex;align-items:center;gap:8px;flex-wrap:wrap;">${escapeHtml(formatarMesRankingPublico(ranking.mes,ranking.ano))}${campanhaPublicaSelecionada&&campanhaPublicaSelecionada.status==='encerrada'?'<span class="badge badge-red">Campanha encerrada</span>':campanhaPublicaSelecionada&&campanhaPublicaSelecionada.status==='planejada'?'<span class="badge badge-amber">Campanha planejada</span>':''}</h2>
         ${campanhaPublicaSelecionada&&campanhaPublicaSelecionada.status==='encerrada'?`<p class="small-note" style="margin:-6px 0 12px;">Esta campanha já foi encerrada${campanhaPublicaSelecionada.anoFim?` em ${escapeHtml(formatarMesRankingPublico(campanhaPublicaSelecionada.mesFim,campanhaPublicaSelecionada.anoFim))}`:''}. O ranking abaixo é o histórico dela e não recebe novas movimentações.</p>`:''}
@@ -442,12 +442,28 @@ function renderRankingPublico(){
         </table></div>
         `:`<div class="empty-state">Ainda não há colaboradores com movimentação neste período.</div>`}
         <p class="small-note" style="margin:12px 0 0;">Atualizado automaticamente em ${escapeHtml(new Date(ranking.atualizadoEm).toLocaleString('pt-BR'))}.</p>
-        ${rankingsPublicosHistoricoCompleto?'':'<button class="btn btn-ghost btn-sm" type="button" style="margin-top:8px;" onclick="carregarHistoricoCompletoRankingPublico()">Ver meses anteriores</button>'}
       ` : `<div class="empty-state">${STATE.erroRankingPublico?'Não foi possível carregar o ranking público.':'A página pública será preenchida automaticamente após um administrador ou operador abrir o aplicativo.'}</div>`}
       <p class="small-note" style="margin:16px 0 0;">A página apresenta a classificação e os saldos mensais por material. Solicitações de troca só alteram os saldos depois da conferência e aprovação de um administrador.</p>
     </section>
   </main>${renderRodapePublico()}</div>`;
 }
+function abrirCalendarioRankingPublico(anoRef){
+  if(!rankingsPublicosHistoricoCompleto){ carregarHistoricoCompletoRankingPublico().then(()=>abrirCalendarioRankingPublico(anoRef)); }
+  const periodos=STATE.rankingsPublicos.filter(item=>item.campanhaId===STATE.rankingPublicoCampanhaId);
+  const selecionado=periodos.find(item=>item.id===STATE.rankingPublicoSelecionadoId)||periodos[0];
+  const ano=anoRef||(selecionado?selecionado.ano:mesAnoAtual().ano);
+  const porMes=new Map(periodos.filter(item=>item.ano===ano).map(item=>[item.mes,item]));
+  abrirModal(`
+    <div class="modal-head"><h3>Escolher mês</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
+    <div class="cal-cabecalho">
+      <button type="button" class="hist-dia-seta" aria-label="Ano anterior" onclick="abrirCalendarioRankingPublico(${ano-1})">‹</button>
+      <b>${ano}</b>
+      <button type="button" class="hist-dia-seta" aria-label="Próximo ano" onclick="abrirCalendarioRankingPublico(${ano+1})">›</button>
+    </div>
+    <div class="cal-meses">${MESES_PT.map((m,i)=>{const item=porMes.get(i+1);return `<button type="button" class="cal-mes${selecionado&&item&&item.id===selecionado.id?' cal-selecionado':''}" ${item?`onclick="fecharModal();selecionarRankingPublico('${escapeHtml(item.id)}')"`:'disabled style="opacity:.35"'}>${m.slice(0,3)}</button>`;}).join('')}</div>
+  `);
+}
+window.abrirCalendarioRankingPublico=abrirCalendarioRankingPublico;
 function selecionarCampanhaRankingPublico(campanhaId){
   STATE.rankingPublicoCampanhaId=campanhaId;
   const maisRecente=STATE.rankingsPublicos
