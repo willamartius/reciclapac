@@ -67,7 +67,7 @@ test('painel e página pública usam o mesmo renderizador de detalhes de kits', 
   assert.ok(read('js/auth.js').includes('montarResumoKitColaborador('));
 });
 
-test('registro express e fichas ficam dentro de Entregas, fora da navegação', () => {
+test('registro rápido e fichas ficam dentro de Entregas, fora da navegação', () => {
   const views = read('js/views.js');
   const registro = read('js/registro-express.js');
   const auth = read('js/auth.js');
@@ -78,7 +78,7 @@ test('registro express e fichas ficam dentro de Entregas, fora da navegação', 
   assert.doesNotMatch(views, /folhas: renderFolhaEntrega/);
   assert.doesNotMatch(views, /label:'Registro express'/);
   assert.doesNotMatch(views, /label:'Emissão de fichas'|NAV_ITEM_FOLHAS/);
-  assert.match(auth, /Novo express/);
+  assert.match(auth, /Registro rápido/);
   assert.match(auth, /abrirMenuFichas/);
   assert.match(auth, /expressModalCorpo/);
   assert.match(registro, /registro-express-emissao/);
@@ -90,11 +90,11 @@ test('registro express e fichas ficam dentro de Entregas, fora da navegação', 
   assert.match(registro, /registroExpressPainelEmitir/);
 });
 
-test('Registro express expõe avanço por Enter, progresso e acessibilidade responsiva', () => {
+test('Registro rápido expõe avanço por Enter, progresso e acessibilidade responsiva', () => {
   const registro = read('js/registro-express.js');
   const css = read('css/styles.css');
   assert.match(registro, /onsubmit="event\.preventDefault\(\);avancarEtapaFichaExpress\(\)"/);
-  assert.match(registro, /aria-label="Progresso do Registro express"/);
+  assert.match(registro, /aria-label="Progresso do Registro rápido"/);
   assert.match(registro, /onclick="voltarEtapaFichaExpress\(\)"/);
   assert.match(registro, /role="alert"/);
   assert.match(css, /@media\(max-width:600px\)/);
@@ -161,7 +161,7 @@ test('histórico padroniza registro e coleta; express abre de Entregas', () => {
   assert.match(main, /dataPrincipal=\['Entrega','Transferência','Transferência de saldo'\]\.includes\(ev\.tipo\)\?formatarDataHoraRegistro\(ev\.criadoEm\)/);
   assert.ok(main.includes('<th>Registro no sistema</th><th>Tipo</th><th>Detalhe</th><th>Obs.</th>'));
   assert.doesNotMatch(views, /label:'Registro express'/);
-  assert.ok(read('js/registro-express.js').includes('<h1>Registro express</h1>'));
+  assert.ok(read('js/registro-express.js').includes('<h1>Registro rápido</h1>'));
   assert.match(main, /Coleta:/);
   assert.match(main, /dataSecundaria=ev\.tipo==='Entrega'\?'<div class="small-note">Coleta: /);
   assert.doesNotMatch(main, /function renderTabelaEntregasHistorico/);

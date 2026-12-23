@@ -1119,3 +1119,22 @@ th,td{padding:8px 10px;}
   .toolbar-right{flex-wrap:wrap;}
   .toolbar-right .btn{flex:1 1 auto;justify-content:center;}
 }
+
+/* Ranking compacto: menos respiro entre colunas e linhas, leitura rápida. */
+.autor-registro{font-size:11px;color:var(--text-muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px;}
+.help-card .help-guide-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;}
+.help-card .help-guide-item{padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface-2,var(--surface));}
+.help-card a{color:var(--verde-700);font-weight:700;}
+.podium-wrap{gap:8px;margin-bottom:12px;}
+.podium-card{padding:12px 8px;border-radius:12px;}
+.podium-1{padding-top:16px;}
+.podium-medal{font-size:18px;}
+.podium-score{font-size:17px;}
+#viewContent .ranking-table th,#viewContent .ranking-table td{padding:6px 8px;font-size:13px;}
+#viewContent .ranking-table td .progress{height:6px;margin-top:3px;}
+.public-ranking-card{padding:14px;}
+.public-ranking-table th,.public-ranking-table td{padding:6px 8px;font-size:13px;}
+.stat-card{padding:12px 14px;}
+.stat-value{font-size:22px;}
+.grid{gap:10px;}
+.section-title{margin:16px 0 8px;font-size:15px;}

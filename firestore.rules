@@ -371,7 +371,7 @@ service cloud.firestore {
       allow read: if true;
       allow create, update: if canUseApp()
         && request.resource.data.keys().hasOnly([
-          'campanhaId', 'campanhaNome', 'campanhaStatus', 'campanhaMesFim', 'campanhaAnoFim',
+          'campanhaId', 'campanhaNome', 'campanhaStatus', 'campanhaMesFim', 'campanhaAnoFim', 'campanhaDiaFim',
           'mes', 'ano', 'atualizadoEm', 'temDados',
           'participantes', 'materiais', 'solicitacoesPermitidas', 'ranking'
         ])
@@ -402,6 +402,11 @@ service cloud.firestore {
           || (request.resource.data.campanhaAnoFim is int
             && request.resource.data.campanhaAnoFim >= 2000
             && request.resource.data.campanhaAnoFim <= 9999))
+        && (!('campanhaDiaFim' in request.resource.data)
+          || request.resource.data.campanhaDiaFim == null
+          || (request.resource.data.campanhaDiaFim is int
+            && request.resource.data.campanhaDiaFim >= 1
+            && request.resource.data.campanhaDiaFim <= 31))
         && (!('solicitacoesPermitidas' in request.resource.data) || request.resource.data.solicitacoesPermitidas is bool)
         && request.resource.data.ranking is list;
       allow delete: if isAdmin();

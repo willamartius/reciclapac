@@ -252,14 +252,28 @@ async function storageSet(key, value){
       const referencia = FIREBASE_DB.collection('reciclar-apac').doc(key).collection('records');
       const alterados = [];
       const ids = new Set();
+      const autorAtual=(typeof STATE!=='undefined' && STATE.authUser) ? {
+        nome:(STATE.authUser.displayName||'').trim() || STATE.authUser.email || '',
+        email:STATE.authUser.email || '',
+      } : null;
       for(const registro of value){
         if(!registro || typeof registro.id!=='string' || !registro.id.trim() || ids.has(registro.id)){
           throw new Error(`Registro inválido ou ID duplicado na coleção "${key}".`);
         }
         ids.add(registro.id);
-        const serializado = serializarEstavel(registro);
+        let serializado = serializarEstavel(registro);
         const original = base.get(registro.id);
         if(original===serializado) continue;
+        // Carimba autoria só no registro alterado, para não gravar a coleção inteira.
+        if(autorAtual && key!=='lixeira'){
+          if(!registro.registradoPorNome && !registro.registradoPorEmail){
+            registro.registradoPorNome=autorAtual.nome;
+            registro.registradoPorEmail=autorAtual.email;
+          }
+          registro.atualizadoPorNome=autorAtual.nome;
+          registro.atualizadoPorEmail=autorAtual.email;
+          serializado = serializarEstavel(registro);
+        }
         alterados.push({id:registro.id, registro, serializado, original});
       }
       // Leia apenas candidatos a gravação. Nenhuma escrita ocorre antes de todas as leituras.
@@ -668,6 +682,13 @@ function dataCivilHojeISO(d = hoje()){
 function mesAnoAtual(){ const d=hoje(); return {mes:d.getMonth()+1, ano:d.getFullYear()}; }
 function chaveMA(mes,ano){ return ano+'-'+String(mes).padStart(2,'0'); }
 function nomeMes(mes){ return MESES_PT[mes-1]; }
+function autorRegistroHtml(registro){
+  if(!registro) return '';
+  const nome=(registro.registradoPorNome||'').trim() || (registro.registradoPorEmail||'').trim();
+  if(!nome) return '';
+  const titulo=registro.registradoPorEmail && registro.registradoPorEmail!==nome ? ` title="${escapeHtml(registro.registradoPorEmail)}"` : '';
+  return `<div class="autor-registro"${titulo}>por ${escapeHtml(nome)}</div>`;
+}
 
 /* ---------- CAMPANHAS ----------
    Cada campanha é uma entidade independente e explícita: toda entrega e toda
@@ -709,9 +730,9 @@ function campanhasOrdenadas(){
 function campanhaPorId(id){ return STATE.campanhas.find(c=>c.id===id) || null; }
 /* O status gravado continua sendo a escolha manual do administrador, mas uma
    campanha cuja data de encerramento já passou é tratada como encerrada em
-   todo o app, mesmo que ninguém tenha mudado o status na mão. O mês de
-   encerramento ainda conta como vigente: uma campanha que termina em
-   dezembro só aparece encerrada a partir de janeiro. */
+   todo o app, mesmo que ninguém tenha mudado o status na mão. Vale o dia
+   escolhido: encerra em 01/12, no dia 02/12 já aparece encerrada. Campanhas
+   antigas sem dia gravado contam como dia 01 do mês de encerramento. */
 function periodoFimCampanha(campanha){
   if(!campanha) return null;
   const mesFim=Number(campanha.mesFim), anoFim=Number(campanha.anoFim);
@@ -719,12 +740,21 @@ function periodoFimCampanha(campanha){
     || !Number.isInteger(anoFim) || anoFim<2000) return null;
   return anoFim*12+mesFim;
 }
+function diaFimCampanha(campanha){
+  const dia=Number(campanha && campanha.diaFim);
+  return Number.isInteger(dia) && dia>=1 && dia<=31 ? dia : 1;
+}
 function statusEfetivoCampanha(campanha, referencia){
   if(!campanha) return 'encerrada';
   if(campanha.status==='encerrada') return 'encerrada';
   const fim=periodoFimCampanha(campanha);
-  const atual=referencia || mesAnoAtual();
-  if(fim!==null && fim < Number(atual.ano)*12+Number(atual.mes)) return 'encerrada';
+  if(fim!==null){
+    const hojeRef=hoje();
+    const atual=referencia || {mes:hojeRef.getMonth()+1,ano:hojeRef.getFullYear(),dia:hojeRef.getDate()};
+    const fimValor=fim*100+diaFimCampanha(campanha);
+    const atualValor=(Number(atual.ano)*12+Number(atual.mes))*100+(Number(atual.dia)||1);
+    if(fimValor < atualValor) return 'encerrada';
+  }
   return ['ativa','planejada'].includes(campanha.status) ? campanha.status : 'ativa';
 }
 function resolverCampanha(campanhaOuId){
@@ -740,7 +770,7 @@ function rotuloStatusCampanha(campanha){
 function descricaoEncerramentoCampanha(campanha){
   if(!campanhaEncerrada(campanha)) return '';
   return periodoFimCampanha(campanha)!==null
-    ? `encerrada em ${nomeMes(Number(campanha.mesFim))}/${Number(campanha.anoFim)}`
+    ? `encerrada em ${String(diaFimCampanha(campanha)).padStart(2,'0')}/${String(Number(campanha.mesFim)).padStart(2,'0')}/${Number(campanha.anoFim)}`
     : 'encerrada';
 }
 /* Porta única das edições em campanha encerrada: sem confirmação explícita,
