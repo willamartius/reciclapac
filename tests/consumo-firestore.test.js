@@ -71,3 +71,12 @@ test('ajuda fica nas configurações e express dentro de entregas', () => {
   assert.match(auth, /abrirMenuFichas/);
   assert.doesNotMatch(auth, /Fichas comuns para preenchimento manual<\/b>/);
 });
+
+test('notificação de troca adapta singular e plural do material', () => {
+  const views = read('js/views.js');
+  assert.match(views, /function nomeMaterialPorQuantidade/);
+  assert.match(views, /nomeMaterialPorQuantidade\(nomeMaterialOrigem,pedido\.quantidadeOrigem\)/);
+  assert.match(views, /nomeMaterialPorQuantidade\(nomeMaterialDestino,pedido\.quantidadeDestino\)/);
+  assert.match(views, /'latinha':'latinhas'/);
+  assert.match(views, /'cartela de ovos':'cartelas de ovos'/);
+});

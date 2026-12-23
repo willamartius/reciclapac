@@ -44,6 +44,30 @@ function navItemsVisiveis(){
     : NAV_ITEMS_BASE.filter(n=>n.key!=='relatorios');
   return itens;
 }
+function nomeMaterialPorQuantidade(nome, quantidade){
+  const texto=String(nome||'').trim();
+  const pares={
+    'latinha':'latinhas','garrafa pet':'garrafas pet','embalagem plástica':'embalagens plásticas',
+    'caixa de papelão':'caixas de papelão','lata':'latas','latas em geral':'latas em geral',
+    'cartela de ovos':'cartelas de ovos','cartela':'cartelas',
+  };
+  const minusculo=texto.toLocaleLowerCase('pt-BR');
+  const capitalizar=v=>v.charAt(0).toLocaleUpperCase('pt-BR')+v.slice(1);
+  if(quantidade===1){
+    const singular=Object.keys(pares).find(k=>pares[k]===minusculo);
+    if(singular) return capitalizar(singular);
+    return texto.replace(/s(?=\s|$)/i,'');
+  }
+  if(pares[minusculo]) return capitalizar(pares[minusculo]);
+  if(/s$/i.test(texto)) return texto;
+  return texto.replace(/^(\S+)(.*)$/, (m,primeira,resto)=>{
+    let plural=primeira;
+    if(/gem$/i.test(primeira)) plural=primeira.replace(/gem$/i,'gens');
+    else if(/[aeiouáéíóúâêôãõ]$/i.test(primeira)) plural=primeira+'s';
+    else if(/r$/i.test(primeira)) plural=primeira+'es';
+    return plural+resto;
+  });
+}
 function renderBotaoNotificacoesTroca(){
   const quantidade=STATE.solicitacoesTrocaPublicas.length;
   return `<button class="notification-button" type="button" aria-label="Notificações de troca${quantidade?`: ${quantidade} pendentes`:''}" title="Solicitações de troca" onclick="abrirNotificacoesTroca()">
@@ -70,7 +94,7 @@ function conteudoNotificacoesTroca(){
       const nomeMaterialDestino=materialDestino?materialDestino.label.split(' (')[0]:pedido.materialDestinoNome;
       const ocupado=STATE.solicitacaoTrocaBusyId===pedido.id;
       return `<article class="swap-request-card">
-        <p><b>${escapeHtml(nomeOrigem)}</b> oferece <b>${pedido.quantidadeOrigem.toLocaleString('pt-BR')} ${escapeHtml(nomeMaterialOrigem)}</b> para <b>${escapeHtml(nomeDestino)}</b> em troca de <b>${pedido.quantidadeDestino.toLocaleString('pt-BR')} ${escapeHtml(nomeMaterialDestino)}</b>.</p>
+        <p><b>${escapeHtml(nomeOrigem)}</b> oferece <b>${pedido.quantidadeOrigem.toLocaleString('pt-BR')} ${escapeHtml(nomeMaterialPorQuantidade(nomeMaterialOrigem,pedido.quantidadeOrigem))}</b> para <b>${escapeHtml(nomeDestino)}</b> em troca de <b>${pedido.quantidadeDestino.toLocaleString('pt-BR')} ${escapeHtml(nomeMaterialPorQuantidade(nomeMaterialDestino,pedido.quantidadeDestino))}</b>.</p>
         <p class="small-note">${escapeHtml(pedido.campanhaNome)}${seloEncerrada} · Pedido enviado ${escapeHtml(data)}</p>
         <p class="small-note">Os nomes foram selecionados sem autenticação. Confirme a troca com os colaboradores antes de aprovar.</p>
         <div class="swap-request-actions">
