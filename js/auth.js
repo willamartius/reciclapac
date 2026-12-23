@@ -792,7 +792,7 @@ function renderEntregas(){
       ${podeEditarDados()? `
       <div class="toolbar-right">
         ${STATE.entregasSecao==='entregas'?'<button class="btn btn-outline" onclick="abrirMenuFichas()">'+icon('registro')+'Fichas</button>':''}
-        ${['entregas','excedentes'].includes(STATE.entregasSecao)?'<button class="btn btn-outline" onclick="abrirFormTransferencia()">'+icon('ranking')+'Transferir</button>':''}
+        ${['entregas','excedentes'].includes(STATE.entregasSecao)?'<button class="btn btn-outline" onclick="abrirFormTransferencia()">'+icon('transferir')+'Transferir</button>':''}
         ${STATE.entregasSecao==='entregas'?'<button class="btn btn-primary" onclick="abrirFormEntrega()">'+icon('plus')+'Nova entrega</button>':''}
       </div>` : ''}
     </div>
