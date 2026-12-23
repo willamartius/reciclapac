@@ -144,3 +144,12 @@ test('modal de fichas mantém tamanho ao trocar de guia e ajuda sem sublinhado',
   assert.match(css, /\.help-guide-item a\{text-decoration:none;\}/);
   assert.ok(auth.indexOf('Termos de Uso') < auth.indexOf('Política de Privacidade'));
 });
+
+test('pódio moderno com iniciais e compartilhamento segmentado', () => {
+  const transfers = read('js/transfers-exchange.js');
+  const share = read('js/share.js');
+  const css = read('css/styles.css');
+  assert.match(transfers, /podium-avatar/);
+  assert.match(share, /share-toggle/);
+  assert.match(css, /\.podium-1\{[^}]*translateY\(-6px\)/);
+});

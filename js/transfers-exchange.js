@@ -644,9 +644,9 @@ function renderRanking(){
         </select>
       </div>
       ${STATE.isAdmin? `<div class="toolbar-right">
-        ${STATE.isAdmin?'<button class="btn btn-outline" onclick="abrirFechamentoMensal()">Fechamento mensal</button>':''}
-        <button class="btn btn-outline" onclick="abrirCompartilhamentoRanking(${mes},${ano})">Compartilhar no WhatsApp</button>
-        <button class="btn btn-outline" onclick="gerarCardRanking(${mes},${ano})">Gerar card do ranking</button>
+        ${STATE.isAdmin?'<button class="btn btn-ghost btn-sm" onclick="abrirFechamentoMensal()">Fechamento mensal</button>':''}
+        <button class="btn btn-primary btn-sm" onclick="abrirCompartilhamentoRanking(${mes},${ano})">${icon('share',15)}Compartilhar</button>
+        <button class="btn btn-outline btn-sm" onclick="gerarCardRanking(${mes},${ano})">${icon('image',15)}Card</button>
       </div>` : ''}
     </div>
     ${resultados.length===0? `<div class="card"><div class="empty-state"><div class="icon">${icon('ranking',44)}</div>Nenhum colaborador com entregas validadas neste período.</div></div>` : `
@@ -663,16 +663,18 @@ function renderRanking(){
 function renderPodium(r,pos,medal,usarResgates=false){
   if(!r){
     return `<div class="podium-card podium-${pos} podium-vazio">
-      <div class="podium-medal" style="opacity:.35;">${medal}</div>
-      <div class="podium-name" style="opacity:.7;">A definir</div>
-      <div class="podium-score" style="opacity:.6;">—</div>
+      <div class="podium-avatar" aria-hidden="true">${pos}º</div>
+      <div class="podium-name">A definir</div>
+      <div class="podium-score">—</div>
     </div>`;
   }
+  const iniciais=r.colaborador.nome.trim().split(/\s+/).filter(Boolean).slice(0,2).map(p=>p[0].toLocaleUpperCase('pt-BR')).join('');
   return `<div class="podium-card podium-${pos}">
-    <div class="podium-medal">${medal}</div>
+    <span class="podium-medal" aria-hidden="true">${medal}</span>
+    <div class="podium-avatar" aria-hidden="true">${escapeHtml(iniciais)}</div>
     <div class="podium-name">${escapeHtml(r.colaborador.nome)}</div>
     <div class="podium-score">${usarResgates?Number(r._resgatesRanking||0).toLocaleString('pt-BR')+' resgates':r.pontuacao.toFixed(0)+' pts'}</div>
-    ${usarResgates?'':`<div style="font-size:11px;opacity:.9;">${Math.round(r.mediaReal)}% da meta</div>`}
+    ${usarResgates?'':`<span class="podium-meta">${Math.round(r.mediaReal)}% da meta</span>`}
   </div>`;
 }
 function pluralizarNomeItemRanking(nome){
