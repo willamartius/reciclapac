@@ -998,9 +998,10 @@ function abrirDetalhesRankingPublico(indice){
   if(!categorias.length) return;
   abrirModal(`
     <div class="modal-head"><h3>${escapeHtml(item.nome)} — ${nomeMes(ranking.mes)}/${ranking.ano}</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
-    <p class="small-note" style="margin-top:-6px;">Pontuação é a média dos 6 materiais, cada um limitado a 100%.</p>
+    <p class="small-note" style="margin-top:-6px;">A posição no ranking é a média do cumprimento dos 6 materiais. Na média, cada material conta no máximo 100%, assim um material acima da meta não compensa outro abaixo dela.</p>
     <div class="table-wrap public-ranking-table">${renderTabelaDetalhesMateriais(categorias, !((campanhaPorId(ranking.campanhaId)||{}).trocaCartela||{}).ativo)}
     </div>
+    <p class="small-note" style="margin-top:12px;">O cumprimento mostra o resultado real e pode passar de 100%. Na coluna Saldo, o valor laranja veio de meses anteriores e o verde é o excedente que vai para o mês seguinte.</p>
     <p class="small-note material-balance-legend"><span class="material-balance-legend-item"><span class="material-balance-swatch previous" aria-hidden="true"></span>Saldo mês anterior</span><span class="material-balance-legend-item"><span class="material-balance-swatch next" aria-hidden="true"></span>Saldo mês seguinte</span></p>
   `, true, 'public-details');
 }
@@ -1008,8 +1009,8 @@ window.abrirDetalhesRankingPublico=abrirDetalhesRankingPublico;
 function renderTabelaDetalhesMateriais(categorias, ordemPublicaFixa=false){
   const formatarQuantidade=valor=>valor.toLocaleString('pt-BR',{maximumFractionDigits:2});
   const cabecalho=ordemPublicaFixa
-    ?'<th>Material</th><th>Meta</th><th>Disponível</th><th class="material-markers-column">Saldo</th><th>%</th>'
-    :'<th>Material</th><th class="material-markers-column">Saldo</th><th>Disponível</th><th>Meta</th><th>%</th>';
+    ?'<th>Material</th><th>Necessário</th><th>Disponível</th><th class="material-markers-column">Saldo</th><th>Cumprimento</th>'
+    :'<th>Material</th><th class="material-markers-column">Saldo</th><th>Disponível</th><th>Necessário</th><th>Cumprimento</th>';
   return `<table class="material-detail-table${ordemPublicaFixa?' public-fixed-campaign-detail-table':''}"><thead><tr>${cabecalho}</tr></thead>
     <tbody>${categorias.map(cat=>{
       const cumprimento=ReciclarRankingLogic.resumirCategoria(cat.quantidade,cat.meta);
