@@ -1304,3 +1304,12 @@ th,td{padding:8px 10px;}
   .material-detail-table td{height:48px;}
   .material-balance-marker{min-width:46px;}
 }
+
+.modal-public-details{height:auto;max-height:92dvh;overflow-y:auto;}
+.material-detail-table th,.material-detail-table td{text-align:center !important;}
+.material-detail-table th:first-child,.material-detail-table td:first-child{text-align:left !important;}
+.material-detail-table .material-quantity{justify-content:center;}
+.material-balance-markers{align-items:center;}
+@media(max-width:640px){
+  .material-detail-table th{font-size:10px;letter-spacing:0;}
+}

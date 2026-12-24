@@ -740,9 +740,10 @@ function abrirDetalhesColaborador(colaboradorId, mes, ano){
   const ordemPublicaFixa=!((campanha&&campanha.trocaCartela)||{}).ativo;
   abrirModal(`
     <div class="modal-head"><h3>${escapeHtml(r.colaborador.nome)} — ${nomeMes(mes)}/${ano}</h3><button class="modal-close" onclick="fecharModal()">${icon('x')}</button></div>
-    <p class="small-note" style="margin-top:-6px;">Pontuação é a média dos ${categorias.length} materiais, cada um limitado a 100%.</p>
+    <p class="small-note" style="margin-top:-6px;">A posição no ranking é a média do cumprimento dos ${categorias.length} materiais. Na média, cada material conta no máximo 100%, assim um material acima da meta não compensa outro abaixo dela.</p>
     <div class="table-wrap public-ranking-table">${renderTabelaDetalhesMateriais(detalhesCategorias,ordemPublicaFixa)}</div>
     <p class="small-note" style="margin-top:12px;">Pontuação do ranking: <b>${r.pontuacao.toFixed(0)} pontos</b> (média dos ${categorias.length} materiais, cada um limitado a 100%).</p>
+    <p class="small-note" style="margin-top:12px;">O cumprimento mostra o resultado real e pode passar de 100%. Na coluna Saldo, o valor laranja veio de meses anteriores e o verde é o excedente que vai para o mês seguinte.</p>
     <p class="small-note material-balance-legend"><span class="material-balance-legend-item"><span class="material-balance-swatch previous" aria-hidden="true"></span>Saldo mês anterior</span><span class="material-balance-legend-item"><span class="material-balance-swatch next" aria-hidden="true"></span>Saldo mês seguinte</span></p>
   `, true, 'public-details');
 }
